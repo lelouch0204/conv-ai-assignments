@@ -42,10 +42,70 @@ class CRFModel:
             features to consider: word identity, casing, prefixes/suffixes,
             surrounding-token context window, gazetteers if you build them.
         """
-        # ------------------------------------------------------------------
-        # TODO: implement
-        # ------------------------------------------------------------------
-        raise NotImplementedError("extract_features() is left for you to implement.")
+        # These are the feature-template knobs to vary in later ablations.
+        context_window = 1
+        prefix_lengths = (1, 2, 3)
+        suffix_lengths = (1, 2, 3)
+        use_word_shape = True
+        use_casing = True
+        use_digit_features = True
+        use_hyphen_feature = True
+
+        def word_shape(token: str) -> str:
+            """Collapse character runs: ``Boston-12`` becomes ``Xx-d``."""
+            shape: list[str] = []
+            for char in token:
+                marker = (
+                    "X" if char.isupper() else "x" if char.islower()
+                    else "d" if char.isdigit() else char
+                )
+                if not shape or marker != shape[-1]:
+                    shape.append(marker)
+            return "".join(shape)
+
+        def token_features(token: str, offset: str) -> dict[str, Any]:
+            """Return lexical and orthographic features, namespaced by offset."""
+            lower = token.lower()
+            features: dict[str, Any] = {
+                f"{offset}word": lower,
+                **{f"{offset}prefix{n}": lower[:n] for n in prefix_lengths},
+                **{f"{offset}suffix{n}": lower[-n:] for n in suffix_lengths},
+            }
+            if use_casing:
+                features.update({
+                    f"{offset}isupper": token.isupper(),
+                    f"{offset}istitle": token.istitle(),
+                    f"{offset}islower": token.islower(),
+                })
+            if use_word_shape:
+                features[f"{offset}shape"] = word_shape(token)
+            if use_digit_features:
+                features[f"{offset}isdigit"] = token.isdigit()
+                features[f"{offset}hasdigit"] = any(char.isdigit() for char in token)
+            if use_hyphen_feature:
+                features[f"{offset}hashyphen"] = "-" in token
+            return features
+
+        sentence_features: list[dict[str, Any]] = []
+
+        for index, token in enumerate(sentence):
+            features: dict[str, Any] = {"bias": 1.0}
+            features.update(token_features(token, ""))
+
+            for offset in range(1, context_window + 1):
+                previous = index - offset
+                following = index + offset
+                if previous >= 0:
+                    features.update(token_features(sentence[previous], f"-{offset}:"))
+                else:
+                    features[f"BOS{offset}"] = True
+                if following < len(sentence):
+                    features.update(token_features(sentence[following], f"+{offset}:"))
+                else:
+                    features[f"EOS{offset}"] = True
+
+            sentence_features.append(features)
+        return sentence_features
 
     def fit(self, sentences: list[list[str]], labels: list[list[str]]) -> None:
         """Train CRF on tokenized sentences and their BIO label sequences.

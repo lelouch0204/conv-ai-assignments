@@ -1,0 +1,24 @@
+# Python bytecode and test/tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and local Conda metadata
+.venv/
+venv/
+env/
+.conda/
+
+# Training artifacts and experiment logs
+checkpoints/
+runs/
+tensorboard/
+logs/
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
