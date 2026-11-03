@@ -3,7 +3,9 @@
 
 # --- Core (needed by most TABot implementations) ---
 requests>=2.31,<3          # HTTP client for vLLM endpoint
-numpy>=1.24,<2             # Embedding math / vector similarity
+numpy>=1.24               # Embedding math / vector similarity
+torch                     # Local Hugging Face model testing
+transformers              # Local Hugging Face model testing
 
 # --- Optional but recommended ---
 # sentence-transformers    # If you embed locally instead of via vLLM

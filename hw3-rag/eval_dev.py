@@ -49,7 +49,7 @@ def hit_rate(predicted: list[str], gold: list[str]) -> float:
     return sum(1 for p in gold_set if p in predicted) / len(gold_set)
 
 
-def run_single_turn(bot, data: list[dict], session_prefix: str = "eval-st") -> float:
+def run_single_turn(bot, data: list[dict], session_prefix: str = "eval-st", records=None) -> float:
     """Run single-turn questions, return mean hit-rate."""
     if not data:
         return 0.0
@@ -58,6 +58,10 @@ def run_single_turn(bot, data: list[dict], session_prefix: str = "eval-st") -> f
         qid = item["id"]
         try:
             result = bot.chat(f"{session_prefix}-{qid}", "eval_user", item["question"])
+            if records is not None:
+                records.append({"id": qid, "question": item["question"], **result,
+                                "memory_audit": bot.last_memory_audit,
+                                "retrieval_audit": bot.last_retrieval_audit})
             citations = result.get("citations", [])
             hr = hit_rate(citations, item.get("gold_paper_ids", []))
             scores.append(hr)
@@ -66,24 +70,34 @@ def run_single_turn(bot, data: list[dict], session_prefix: str = "eval-st") -> f
             print(f"  {qid}: {status}  cited={citations}  gold={gold}")
         except Exception as exc:
             scores.append(0.0)
+            if records is not None:
+                records.append({"id": qid, "question": item["question"], "error": f"{type(exc).__name__}: {exc}",
+                                "memory_audit": bot.last_memory_audit,
+                                "retrieval_audit": bot.last_retrieval_audit})
             print(f"  {qid}: ERROR — {type(exc).__name__}: {exc}")
     mean = sum(scores) / len(scores) if scores else 0.0
     return mean
 
 
-def run_multi_turn(bot, data: list[dict], session_prefix: str = "eval-mt") -> float:
+def run_multi_turn(bot, data: list[dict], session_prefix: str = "eval-mt", records=None) -> float:
     """Run multi-turn dialogues, return mean hit-rate on last turn."""
     if not data:
         return 0.0
     scores = []
     for item in data:
         qid = item["id"]
+        turns = []
+        current_question = None
         try:
             result = None
             for turn in item["turns"]:
+                current_question = turn["content"]
                 result = bot.chat(
                     f"{session_prefix}-{qid}", "eval_user", turn["content"]
                 )
+                turns.append({"question": turn["content"], **result,
+                              "memory_audit": bot.last_memory_audit,
+                              "retrieval_audit": bot.last_retrieval_audit})
             citations = result.get("citations", []) if result else []
             # Gold papers come from the last turn (per-turn schema)
             last_gold = (
@@ -96,11 +110,16 @@ def run_multi_turn(bot, data: list[dict], session_prefix: str = "eval-mt") -> fl
             print(f"  {qid}: {status}  cited={citations}  gold={gold}")
         except Exception as exc:
             scores.append(0.0)
+            turns.append({"question": current_question, "error": f"{type(exc).__name__}: {exc}",
+                          "memory_audit": bot.last_memory_audit,
+                          "retrieval_audit": bot.last_retrieval_audit})
             print(f"  {qid}: ERROR — {type(exc).__name__}: {exc}")
+        if records is not None:
+            records.append({"id": qid, "turns": turns})
     return sum(scores) / len(scores) if scores else 0.0
 
 
-def run_memory_probes(bot, data: list[dict]) -> tuple[int, int]:
+def run_memory_probes(bot, data: list[dict], records=None) -> tuple[int, int]:
     """Run memory probes. Returns (passed, total)."""
     if not data:
         return 0, 0
@@ -110,6 +129,23 @@ def run_memory_probes(bot, data: list[dict]) -> tuple[int, int]:
         pid = item["id"]
         probe_type = item.get("type", "positive")
         total += 1
+        record = {"id": pid, "type": probe_type, "turns": [], "passed": False}
+
+        def probe_turn(session, content, phase):
+            saved = {"phase": phase, "question": content}
+            try:
+                result = bot.chat(session["session_id"], session["user_id"], content)
+                saved.update(result)
+                return result
+            except Exception as exc:
+                saved["error"] = f"{type(exc).__name__}: {exc}"
+                raise
+            finally:
+                saved.update(memory=bot.get_memory(session["user_id"]),
+                             extraction_error=bot.last_memory_error,
+                             memory_audit=bot.last_memory_audit,
+                             retrieval_audit=bot.last_retrieval_audit)
+                record["turns"].append(saved)
 
         try:
             plant = item["plant_session"]
@@ -121,17 +157,18 @@ def run_memory_probes(bot, data: list[dict]) -> tuple[int, int]:
 
             # 2. Plant facts in session 1
             for turn in plant.get("turns", []):
-                bot.chat(plant["session_id"], plant["user_id"], turn["content"])
+                probe_turn(plant, turn["content"], "plant")
 
             # 3. Inspect store
             memory = bot.get_memory(plant["user_id"])
+            record["planted_memory"] = memory
             memory_text = " ".join(str(m) for m in memory).lower()
 
             # 4. Test in session 2
             test_turns = test.get("turns", [])
             answer = ""
             for t in test_turns:
-                result = bot.chat(test["session_id"], test["user_id"], t["content"])
+                result = probe_turn(test, t["content"], "test")
                 answer = result.get("answer", "")
             answer = answer.lower()
 
@@ -148,12 +185,17 @@ def run_memory_probes(bot, data: list[dict]) -> tuple[int, int]:
 
             if ok:
                 passed += 1
+            record["passed"] = ok
             print(f"  {pid} ({probe_type}): {'PASS' if ok else 'FAIL'} — {detail}")
 
         except NotImplementedError:
+            record["error"] = "NotImplementedError"
             print(f"  {pid} ({probe_type}): SKIP — not yet implemented")
         except Exception as exc:
+            record["error"] = f"{type(exc).__name__}: {exc}"
             print(f"  {pid} ({probe_type}): ERROR — {type(exc).__name__}: {exc}")
+        if records is not None:
+            records.append(record)
 
     return passed, total
 
@@ -233,6 +275,12 @@ def main():
         "--mock", action="store_true", help="Use the bundled mock endpoint"
     )
     parser.add_argument("--endpoint", type=str, default=None, help="vLLM endpoint URL")
+    parser.add_argument("--is-local", "--is_local", action="store_true", help="Test with a cached Hugging Face model directly (not for submission)")
+    parser.add_argument("--max-new-tokens", type=int, default=None, help="Answer token limit (256 without memory, 512 with memory)")
+    parser.add_argument("--memory-mode", choices=["none", "extracted"], default="none")
+    parser.add_argument("--memory-prompt", choices=["zero_shot", "few_shot"], default="few_shot", help="Memory extraction prompt variant")
+    parser.add_argument("--memory-answer-prompt", choices=["relevant", "profile", "complete"], default="complete")
+    parser.add_argument("--extraction-max-tokens", type=int, default=512)
     parser.add_argument("--model", type=str, default="mock-model", help="Model name")
     parser.add_argument(
         "--corpus",
@@ -243,15 +291,32 @@ def main():
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--baseline", action="store_true", help="Select the BM25 baseline (the default)")
     parser.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
+    parser.add_argument("--retrieval-context", choices=["current", "rewrite", "carry_forward"], default="current")
+    parser.add_argument("--retrieval-history-limit", type=int, default=4, help="Previous user turns or raw retrieval lists available to retrieval")
+    parser.add_argument("--rewrite-model", help="Defaults to the answer model; does not change memory extraction")
+    parser.add_argument("--rewrite-prompt", choices=["standalone", "bm25"], default="standalone")
+    parser.add_argument("--rewrite-endpoint", help="Optional separate endpoint serving the rewrite model")
+    parser.add_argument("--rewrite-max-tokens", type=int, default=128)
+    parser.add_argument("--carry-decay", type=float, default=0.8, help="Weight multiplier per older retrieval turn")
     parser.add_argument("--history-limit", type=int, default=4, help="Number of previous turns to include")
     parser.add_argument("--timeout", type=float, default=30, help="Endpoint timeout in seconds")
     parser.add_argument("--temperature", type=float, default=0.0, help="Generation temperature")
-    parser.add_argument("--output", type=Path, help="Write configuration and summary metrics as JSON")
+    parser.add_argument("--output", type=Path, help="Write configuration and results as JSON, replacing an existing file")
     args = parser.parse_args()
+    if args.is_local and (args.mock or args.endpoint):
+        parser.error("--is-local cannot be combined with --mock or --endpoint")
+    if args.is_local and args.model == "mock-model":
+        parser.error("--is-local requires --model with a cached Hugging Face model ID")
+    if args.max_new_tokens is None:
+        args.max_new_tokens = 512 if args.memory_mode == "extracted" else 256
+    if min(args.max_new_tokens, args.extraction_max_tokens) < 1:
+        parser.error("Token limits must be positive")
 
     # Resolve endpoint
     server = None
-    if args.mock:
+    if args.is_local:
+        endpoint = None
+    elif args.mock:
         sys.path.insert(0, str(SCRIPT_DIR))
         from mock_endpoint import start_mock_endpoint
 
@@ -260,7 +325,7 @@ def main():
     elif args.endpoint:
         endpoint = args.endpoint
     else:
-        print("ERROR: specify --mock or --endpoint <url>", file=sys.stderr)
+        print("ERROR: specify --is-local, --mock, or --endpoint <url>", file=sys.stderr)
         sys.exit(1)
 
     config = {
@@ -271,8 +336,21 @@ def main():
         "seed": args.seed,
         "mode": "baseline",
         "top_k": args.top_k,
+        "retrieval_context": args.retrieval_context,
+        "retrieval_history_limit": args.retrieval_history_limit,
+        "rewrite_model": args.rewrite_model or args.model,
+        "rewrite_prompt": args.rewrite_prompt,
+        "rewrite_endpoint": args.rewrite_endpoint,
+        "rewrite_max_tokens": args.rewrite_max_tokens,
+        "carry_decay": args.carry_decay,
         "history_limit": args.history_limit,
         "timeout": args.timeout,
+        "is_local": args.is_local,
+        "max_new_tokens": args.max_new_tokens,
+        "memory_mode": args.memory_mode,
+        "memory_prompt": args.memory_prompt,
+        "memory_answer_prompt": args.memory_answer_prompt,
+        "extraction_max_tokens": args.extraction_max_tokens,
     }
 
     # Import and instantiate
@@ -297,19 +375,22 @@ def main():
     print("=" * 60)
     print("SINGLE-TURN RETRIEVAL")
     print("-" * 60)
-    st_hr = run_single_turn(bot, st_data)
+    single_records = []
+    st_hr = run_single_turn(bot, st_data, records=single_records)
 
     print()
     print("=" * 60)
     print("MULTI-TURN RETRIEVAL")
     print("-" * 60)
-    mt_hr = run_multi_turn(bot, mt_data)
+    multi_records = []
+    mt_hr = run_multi_turn(bot, mt_data, records=multi_records)
 
     print()
     print("=" * 60)
     print("MEMORY PROBES")
     print("-" * 60)
-    mp_passed, mp_total = run_memory_probes(bot, mp_data)
+    memory_records = []
+    mp_passed, mp_total = run_memory_probes(bot, mp_data, records=memory_records)
 
     # Summary
     print()
@@ -329,9 +410,10 @@ def main():
             "single_turn_hit_rate": st_hr, "single_turn_count": len(st_data),
             "multi_turn_hit_rate": mt_hr, "multi_turn_count": len(mt_data),
             "memory_passed": mp_passed, "memory_total": mp_total,
-        }}
+        }, "single_turn_results": single_records, "multi_turn_results": multi_records,
+        "memory_probe_results": memory_records}
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        with args.output.open("x", encoding="utf-8") as f:
+        with args.output.open("w", encoding="utf-8") as f:
             json.dump(results, f, indent=2)
             f.write("\n")
 
