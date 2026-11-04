@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment comparison</title>
+<style>
+:root{color-scheme:light;--ink:#172b3a;--muted:#526575;--line:#ccd7df;--accent:#006d77}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+header,main{max-width:1500px;margin:auto;padding:24px}h1{margin:0;font-size:28px}h2{font-size:19px}p{margin:8px 0}.muted{color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:white;border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+label{font-weight:600;display:block}input,select,button{font:inherit;padding:7px;border:1px solid var(--line);border-radius:5px;max-width:100%}button{cursor:pointer;background:white;color:var(--accent)}
+.toolbar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:#f3f6f8;position:sticky;top:0;padding:12px 0;z-index:1}.toolbar label{font-weight:400}.toolbar input[type=search]{width:280px}
+.case{margin:22px 0 36px}.case h2{margin-bottom:8px}.badge{font-size:12px;background:#e3edf0;border-radius:4px;padding:3px 7px;margin-left:8px}.warn{color:#8a3c00;background:#fff2df;padding:8px;border-radius:5px}.error{color:#a32323}
+pre,.answer,.question{white-space:pre-wrap;overflow-wrap:anywhere}.answer{font:15px/1.7 system-ui,sans-serif}pre{font:13px/1.55 ui-monospace,monospace;max-height:480px;overflow:auto;background:#f5f8fa;padding:12px}details{border-top:1px solid var(--line);padding:9px 0;margin-top:10px}summary{cursor:pointer;font-weight:600}.question{border-left:3px solid var(--accent);padding-left:12px;margin-bottom:16px}.filename{font-weight:600;overflow-wrap:anywhere}.empty{padding:40px;text-align:center;color:var(--muted)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:7px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:#edf3f5}
+@media(max-width:760px){.pair{grid-template-columns:1fr}header,main{padding:14px}.toolbar{position:static}}@media print{.toolbar,input,button{display:none}.case{break-inside:avoid}pre{max-height:none}}
+</style>
+<header><h1>Experiment comparison</h1><p class="muted">Load two JSON results. Files stay in this browser; no server or external libraries are used.</p>
+<div class="pair"><section class="panel"><label for="left">Left experiment</label><input id="left" type="file" accept=".json,application/json"><div id="leftInfo"></div></section><section class="panel"><label for="right">Right experiment</label><input id="right" type="file" accept=".json,application/json"><div id="rightInfo"></div></section></div>
+<details><summary>Configuration differences</summary><div id="config"></div></details>
+<p class="muted">Paper hit-rate and literal memory checks do not measure answer correctness. Answers are displayed verbatim, without interpreting embedded HTML or Markdown.</p></header>
+<main><div class="toolbar"><label>Group <select id="group"><option value="">All groups</option></select></label><label>Search <input id="search" type="search" placeholder="Question, answer, ID or query"></label><label><input id="changed" type="checkbox"> Changed or missing answers only</label><button id="swap">Swap sides</button><span id="count" aria-live="polite"></span></div><div id="cases" class="empty">Choose experiment JSON files above.</div></main>
+<script>
+'use strict';
+// Pure normalization helpers also used by the repository's viewer checks.
+function normalize(data){
+ if(!data || typeof data!=='object' || Array.isArray(data))throw Error('Expected a result object');
+ const items=[],keys=new Set(); let recognized=false;
+ function records(group,rows){
+  if(!Array.isArray(rows))return;
+  recognized=true;
+  rows.forEach((record,index)=>{
+   const id=String(record.id??`record-${index+1}`),turns=Array.isArray(record.turns)?record.turns:[record];
+   turns.forEach((turn,i)=>{
+    const key=JSON.stringify([group,id,i]);
+    if(keys.has(key))throw Error(`Duplicate case: ${group} / ${id} / ${i+1}`);
+    keys.add(key);
+    items.push({key,group,id,turn:i+1,phase:turn.phase??'',question:turn.question??turn.message??turn.input?.current_message??'',answer:turn.answer??null,record,raw:turn});
+   });
+  });
+ }
+ for(const [name,key] of [['Single-turn','single_turn_results'],['Multi-turn','multi_turn_results'],['Memory probes','memory_probe_results']])records(name,data[key]);
+ if(data.groups && typeof data.groups==='object')for(const [name,g] of Object.entries(data.groups))records(name,g.results);
+ records('Retrieval replay',data.results);records('Memory extraction',data.cases);
+ if(!recognized)throw Error('Unsupported JSON: expected dev evaluation, expanded evaluation, retrieval replay, or memory extraction results.');
+ return items;
+}
+function align(left,right){
+ const l=new Map(left.map(x=>[x.key,x])),r=new Map(right.map(x=>[x.key,x]));
+ return [...new Set([...l.keys(),...r.keys()])].map(key=>({left:l.get(key),right:r.get(key)}));
+}
+function changed(row){return !row.left || !row.right || row.left.answer!==row.right.answer || row.left.question!==row.right.question || row.left.phase!==row.right.phase || JSON.stringify(row.left.raw.citations)!==JSON.stringify(row.right.raw.citations) || (row.left.raw.error??null)!==(row.right.raw.error??null) || (row.left.answer===null && JSON.stringify(row.left.raw)!==JSON.stringify(row.right.raw));}
+function configDiff(left,right){return [...new Set([...Object.keys(left),...Object.keys(right)])].sort().filter(k=>JSON.stringify(left[k])!==JSON.stringify(right[k]));}
+// Browser UI. All experiment text enters via textContent, never innerHTML.
+const state={left:null,right:null},$=id=>document.getElementById(id);
+function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e;}
+function pretty(v){return JSON.stringify(v,null,2)??'(not recorded)';}
+function detail(parent,title,value){if(value===undefined || value===null)return;const d=node('details');d.append(node('summary',title),node('pre',typeof value==='string'?value:pretty(value)));parent.append(d);}
+function info(side){const out=$(side+'Info');out.replaceChildren();const run=state[side];if(!run)return;out.append(node('p',run.name,'filename'));out.append(node('p',`${run.items.length} turns · ${run.data.mock===true?'MOCK output':run.data.mock===false?'Non-mock run':'Backend not labeled'}`,'muted'));
+ const metrics=run.data.metrics??Object.fromEntries(Object.entries(run.data.groups??{}).map(([k,v])=>[k,v.summary]));detail(out,'Saved headline results',metrics);detail(out,'Full configuration',run.data.config);if(run.data.error)out.append(node('p',run.data.error,'error'));
+}
+async function load(side,file){if(!file)return;try{const data=JSON.parse(await file.text()),items=normalize(data);state[side]={name:file.name,data,items};info(side);render(true);}catch(e){state[side]=null;info(side);$(side+'Info').append(node('p',`Could not load ${file.name}: ${e.message}`,'error'));render(true);}}
+function card(item,side){const box=node('section',undefined,'panel');box.append(node('div',state[side]?.name??side,'filename'));if(!item){box.append(node('p','No matching turn in this file.','warn'));return box;}
+ const t=item.raw,a=t.retrieval_audit??{};box.append(node('div',item.question||'(No question recorded)','question'));
+ if(t.error)box.append(node('p',t.error,'error'));
+ box.append(node('div',item.answer??'(No answer generated or recorded.)','answer'));
+ box.append(node('p',`Citations: ${(t.citations??[]).join(', ')||'none recorded'}`,'muted'));
+ detail(box,'Retrieval query and selection',{original_query:a.original_query,search_query:a.search_query,raw_selection:a.raw_rewrite,selected_terms:a.selected_context_terms,fallback:a.rewrite_fallback,validation_error:a.context_selection_error});
+ if(Array.isArray(a.selected_chunks)){const d=node('details');d.append(node('summary',`Retrieved evidence (${a.selected_chunks.length} chunks)`));for(const r of a.selected_chunks){d.append(node('h3',`${r.paper_id} · ${r.title??''}`),node('div',r.chunk_id,'muted'),node('pre',r.text??''));}box.append(d);}
+ detail(box,'Memory / extraction audit',t.memory_audit??t.audit);detail(box,'Memory snapshot',t.memory);
+ detail(box,'Case criteria / expected operations',item.record.dataset_item??item.record.expected_operations);
+ detail(box,'Raw turn record',t);return box;
+}
+function render(resetGroups=false){
+ const rows=align(state.left?.items??[],state.right?.items??[]);
+ if(resetGroups){const old=$('group').value;$('group').replaceChildren(node('option','All groups'));$('group').firstChild.value='';for(const group of new Set(rows.map(r=>(r.left??r.right).group))){const o=node('option',group);o.value=group;$('group').append(o);}if([...$('group').options].some(o=>o.value===old))$('group').value=old;}
+ const config=$('config');config.replaceChildren();const lc=state.left?.data.config??{},rc=state.right?.data.config??{},diff=configDiff(lc,rc);
+ if(!state.left||!state.right)config.append(node('p','Load both files to compare configuration.'));
+ else if(!diff.length)config.append(node('p','No recorded configuration differences.'));
+ else{const table=node('table'),head=node('tr');['Setting','Left','Right'].forEach(x=>head.append(node('th',x)));table.append(head);for(const key of diff){const tr=node('tr');[key,pretty(lc[key]),pretty(rc[key])].forEach(x=>tr.append(node('td',x)));table.append(tr);}config.append(table);}
+ const q=$('search').value.toLowerCase(),group=$('group').value;
+ const shown=rows.filter(r=>(!group||(r.left??r.right).group===group)&&(!$('changed').checked||changed(r))&&(!q||[r.left,r.right].some(x=>x&&[x.id,x.question,x.answer,x.raw.retrieval_audit?.search_query].some(s=>String(s??'').toLowerCase().includes(q)))));
+ $('count').textContent=`${shown.length} / ${rows.length} aligned turns`;
+ const target=$('cases');target.className='';target.replaceChildren();if(!shown.length)target.append(node('p',rows.length?'No matching turns.':'Choose experiment JSON files above.','empty'));
+ for(const row of shown){const item=row.left??row.right,section=node('article',undefined,'case'),heading=node('h2',`${item.group} / ${item.id} / turn ${item.turn}${item.phase?' · '+item.phase:''}`);heading.append(node('span',changed(row)?'Changed / missing':'Same answer and citations','badge'));section.append(heading);
+ if(row.left&&row.right&&(row.left.question!==row.right.question||row.left.phase!==row.right.phase))section.append(node('p','Questions or phases differ at this position; inspect both before comparing.','warn'));
+ const pair=node('div',undefined,'pair');pair.append(card(row.left,'left'),card(row.right,'right'));section.append(pair);target.append(section);}
+}
+for(const side of ['left','right'])$(side).addEventListener('change',e=>load(side,e.target.files[0]));
+for(const id of ['group','search','changed'])$(id).addEventListener('input',()=>render());
+$('swap').addEventListener('click',()=>{[state.left,state.right]=[state.right,state.left];$('left').value='';$('right').value='';info('left');info('right');render(true);});
+</script>
+</html>

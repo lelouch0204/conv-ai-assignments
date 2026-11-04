@@ -25,6 +25,10 @@ Run `python eval_dev.py --mock` after changes to the bot or evaluation flow. The
 
 ## Collaboration & Configuration
 
+For sequential experiments, run the newest configuration first. Save and confirm
+each configuration's results before starting the next, and stop on runtime errors
+after saving available diagnostics. Use separate output paths per configuration.
+
 The `is_local` Transformers inference path is temporary development code. Remove it and its evaluation flags before submission; submitted inference must use the configured course endpoint.
 
 No commit conventions are established in this project directory's Git history. Use concise, descriptive commit subjects and explain behavior changes and validation in pull requests. Keep experiment settings configurable and use separate output files for parallel runs. Do not hard-code endpoints or paper IDs, use external inference APIs, or alter essential assignment files without a reason. Follow the academic-integrity and AI-use disclosure requirements in `README.md`.

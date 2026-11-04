@@ -291,10 +291,26 @@ def main():
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--baseline", action="store_true", help="Select the BM25 baseline (the default)")
     parser.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
+    parser.add_argument("--answer-prompt", choices=["baseline", "grounded"], default="baseline", help="Answer evidence policy and passage formatting")
     parser.add_argument("--retrieval-context", choices=["current", "rewrite", "carry_forward"], default="current")
     parser.add_argument("--retrieval-history-limit", type=int, default=4, help="Previous user turns or raw retrieval lists available to retrieval")
     parser.add_argument("--rewrite-model", help="Defaults to the answer model; does not change memory extraction")
-    parser.add_argument("--rewrite-prompt", choices=["standalone", "bm25"], default="standalone")
+    parser.add_argument("--rewrite-prompt", choices=["standalone", "bm25", "bm25_conservative", "contextual", "contextual_focused", "context_terms"], default="standalone")
+    parser.add_argument("--max-chunks-per-paper", type=int, default=0, help="Strict cap; 0 disables; may return fewer than top-k chunks")
+    parser.add_argument("--context-max-terms", type=int, default=8)
+    parser.add_argument("--context-max-term-chars", type=int, default=120)
+    parser.add_argument("--rewrite-history", choices=["full", "bounded", "users"], help="Contextual resolver history; focused defaults to bounded, original to full")
+    parser.add_argument("--rewrite-assistant-chars", type=int, default=600, help="Assistant excerpt character budget per turn in bounded history")
+    parser.add_argument("--retriever", choices=["bm25", "dense", "hybrid"], default="bm25")
+    parser.add_argument("--candidate-k", type=int, default=20)
+    parser.add_argument("--rrf-constant", type=float, default=60)
+    parser.add_argument("--embedding-model", help="Required for local dense/hybrid retrieval; graded endpoint ignores model selection")
+    parser.add_argument("--embedding-endpoint", help="Defaults to the generation endpoint")
+    parser.add_argument("--embedding-revision", help="Local model revision or cache version tag for a served model")
+    parser.add_argument("--embedding-cache-dir", default=str(SCRIPT_DIR / "results/embedding-cache"))
+    parser.add_argument("--embedding-batch-size", type=int, default=32)
+    parser.add_argument("--embedding-max-length", type=int, default=384, help="Local embedding token limit; also part of cache identity")
+    parser.add_argument("--embedding-device", default="cpu", help="Local embedding device, e.g. cpu or cuda")
     parser.add_argument("--rewrite-endpoint", help="Optional separate endpoint serving the rewrite model")
     parser.add_argument("--rewrite-max-tokens", type=int, default=128)
     parser.add_argument("--carry-decay", type=float, default=0.8, help="Weight multiplier per older retrieval turn")
@@ -302,7 +318,10 @@ def main():
     parser.add_argument("--timeout", type=float, default=30, help="Endpoint timeout in seconds")
     parser.add_argument("--temperature", type=float, default=0.0, help="Generation temperature")
     parser.add_argument("--output", type=Path, help="Write configuration and results as JSON, replacing an existing file")
+    parser.add_argument("--fail-on-errors", action="store_true", help="Save results then exit nonzero if preflight or any evaluation turn fails with an exception")
     args = parser.parse_args()
+    if args.is_local and args.retriever != "bm25" and not args.embedding_model:
+        parser.error("--embedding-model is required for local dense/hybrid retrieval")
     if args.is_local and (args.mock or args.endpoint):
         parser.error("--is-local cannot be combined with --mock or --endpoint")
     if args.is_local and args.model == "mock-model":
@@ -336,10 +355,26 @@ def main():
         "seed": args.seed,
         "mode": "baseline",
         "top_k": args.top_k,
+        "answer_prompt": args.answer_prompt,
         "retrieval_context": args.retrieval_context,
         "retrieval_history_limit": args.retrieval_history_limit,
         "rewrite_model": args.rewrite_model or args.model,
         "rewrite_prompt": args.rewrite_prompt,
+        "max_chunks_per_paper": args.max_chunks_per_paper,
+        "context_max_terms": args.context_max_terms,
+        "context_max_term_chars": args.context_max_term_chars,
+        "rewrite_history": args.rewrite_history,
+        "rewrite_assistant_chars": args.rewrite_assistant_chars,
+        "retriever": args.retriever,
+        "candidate_k": args.candidate_k,
+        "rrf_constant": args.rrf_constant,
+        "embedding_model": args.embedding_model,
+        "embedding_endpoint": args.embedding_endpoint,
+        "embedding_revision": args.embedding_revision,
+        "embedding_cache_dir": args.embedding_cache_dir,
+        "embedding_batch_size": args.embedding_batch_size,
+        "embedding_max_length": args.embedding_max_length,
+        "embedding_device": args.embedding_device,
         "rewrite_endpoint": args.rewrite_endpoint,
         "rewrite_max_tokens": args.rewrite_max_tokens,
         "carry_decay": args.carry_decay,
@@ -364,7 +399,7 @@ def main():
         sys.exit(1)
 
     # Preflight checks
-    run_preflight(bot)
+    preflight_ok = run_preflight(bot)
 
     # Load dev data
     st_data = load_jsonl(DEV_DIR / "single_turn.jsonl")
@@ -416,11 +451,20 @@ def main():
         with args.output.open("w", encoding="utf-8") as f:
             json.dump(results, f, indent=2)
             f.write("\n")
+        print(f"Saved results: {args.output}", flush=True)
 
     if server:
         from mock_endpoint import stop_mock_endpoint
 
         stop_mock_endpoint(server)
+
+    if args.fail_on_errors:
+        errors = any("error" in r for r in single_records)
+        errors |= any("error" in t for r in multi_records for t in r["turns"])
+        errors |= any("error" in r or any("error" in t for t in r["turns"]) for r in memory_records)
+        if not preflight_ok or errors:
+            print("Stopping experiment sequence: evaluation errors detected; inspect saved results.", file=sys.stderr, flush=True)
+            sys.exit(1)
 
 
 if __name__ == "__main__":

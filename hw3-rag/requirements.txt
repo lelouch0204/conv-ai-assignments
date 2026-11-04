@@ -6,7 +6,7 @@ requests>=2.31,<3          # HTTP client for vLLM endpoint
 numpy>=1.24               # Embedding math / vector similarity
 torch                     # Local Hugging Face model testing
 transformers              # Local Hugging Face model testing
+sentence-transformers>=3,<6 # Local dense embeddings (offline cache supported)
 
 # --- Optional but recommended ---
-# sentence-transformers    # If you embed locally instead of via vLLM
 # scikit-learn             # For cosine-similarity helpers, clustering, etc.

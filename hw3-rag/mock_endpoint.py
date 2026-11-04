@@ -52,8 +52,10 @@ def _deterministic_embedding(text: str, dim: int = EMBEDDING_DIM) -> list[float]
     while len(raw) < dim * 4:
         seed = hashlib.sha256(seed).digest()
         raw += seed
-    # Unpack as floats in [-1, 1]
-    floats = list(struct.unpack(f"<{dim}f", raw[: dim * 4]))
+    # Map integers into [-1, 1]; arbitrary IEEE float bit patterns can be NaN
+    # or huge values and do not provide valid deterministic test embeddings.
+    floats = [2 * value / 0xFFFFFFFF - 1
+              for value in struct.unpack(f"<{dim}I", raw[: dim * 4])]
     # Normalise to unit length
     norm = max(sum(x * x for x in floats) ** 0.5, 1e-12)
     return [x / norm for x in floats]
