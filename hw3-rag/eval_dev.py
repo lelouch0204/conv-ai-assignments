@@ -291,7 +291,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--baseline", action="store_true", help="Select the BM25 baseline (the default)")
     parser.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
-    parser.add_argument("--answer-prompt", choices=["baseline", "grounded"], default="baseline", help="Answer evidence policy and passage formatting")
+    parser.add_argument("--answer-prompt", choices=["baseline", "grounded", "teammate"], default="baseline", help="Answer evidence policy and passage formatting")
     parser.add_argument("--retrieval-context", choices=["current", "rewrite", "carry_forward"], default="current")
     parser.add_argument("--retrieval-history-limit", type=int, default=4, help="Previous user turns or raw retrieval lists available to retrieval")
     parser.add_argument("--rewrite-model", help="Defaults to the answer model; does not change memory extraction")
