@@ -97,6 +97,48 @@ class ContextSelectionTests(unittest.TestCase):
         self.assertEqual(metrics["multi_turn_count"], 1)
         self.assertEqual(metrics["fallbacks"], 1)
 
+    def test_front_matter_chunk_folds_abstract_when_missing(self):
+        bot = self.make_bot()
+        front_row = {"chunk_id": "L01-04#000", "paper_id": "L01-04", "title": "Word2Vec", "text": "[Front matter]\nTitle and authors only"}
+        formatted = bot._format_chunk_text(front_row)
+        self.assertIn("Abstract:", formatted)
+        self.assertIn(bot.abstracts["L01-04"][:60], formatted)
+        # Non-#000 chunks are returned unchanged
+        body_row = {"chunk_id": "L01-04#001", "paper_id": "L01-04", "title": "Word2Vec", "text": "Body prose"}
+        self.assertEqual(bot._format_chunk_text(body_row), "Body prose")
+
+    def test_relevance_threshold_gates_out_non_corpus_queries_and_preserves_acronym_hits(self):
+        bot = self.make_bot(retriever="hybrid", embedding_model="embed", top_k=3, candidate_k=5,
+                            min_cosine_score=0.38, min_bm25_score=8.5)
+        # Non-corpus personal query: low cosine and low BM25 -> empty selection
+        noise = [
+            {"chunk_id": "L22-03#025", "paper_id": "L22-03", "title": "P", "text": "John Smith",
+             "cosine_score": 0.249, "bm25_score": 2.91, "bm25_per_term": 2.91},
+            {"chunk_id": "L17-05#002", "paper_id": "L17-05", "title": "P2", "text": "Other",
+             "cosine_score": 0.210, "bm25_score": 1.50, "bm25_per_term": 1.50},
+        ]
+        self.assertEqual(bot._select_chunks(noise), [])
+        # Acronym query (e.g., MultiWOZ / SSA): low cosine but strong BM25 -> preserved
+        acronym_hit = [
+            {"chunk_id": "L18-04#000", "paper_id": "L18-04", "title": "MultiWOZ", "text": "MultiWOZ",
+             "cosine_score": 0.255, "bm25_score": 8.65, "bm25_per_term": 8.65},
+            noise[0],
+        ]
+        selected = bot._select_chunks(acronym_hit)
+        self.assertEqual([r["chunk_id"] for r in selected], ["L18-04#000"])
+
+    def test_prose_quality_guard_prefers_prose_over_corrupted_chunks(self):
+        bot = self.make_bot(max_chunks_per_paper=1, top_k=2, candidate_k=5)
+        # L16-07#028 has quality 0.0 (garbled font) and L06-02#013 has quality > 1.5 (base64 latexit)
+        ranked = [
+            {"chunk_id": "L16-07#028", "paper_id": "L16-07", "title": "T1", "text": "garbled"},
+            {"chunk_id": "L06-02#013", "paper_id": "L06-02", "title": "T2", "text": "latexit"},
+            {"chunk_id": "L16-07#001", "paper_id": "L16-07", "title": "T1", "text": "clean prose"},
+            {"chunk_id": "L06-02#001", "paper_id": "L06-02", "title": "T2", "text": "clean prose 2"},
+        ]
+        selected = bot._select_chunks(ranked)
+        self.assertEqual([r["chunk_id"] for r in selected], ["L16-07#001", "L06-02#001"])
+
 
 if __name__ == "__main__":
     unittest.main()

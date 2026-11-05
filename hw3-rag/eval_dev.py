@@ -306,6 +306,8 @@ def main():
     parser.add_argument("--retriever", choices=["bm25", "dense", "hybrid"], default="bm25")
     parser.add_argument("--candidate-k", type=int, default=20)
     parser.add_argument("--rrf-constant", type=float, default=60)
+    parser.add_argument("--min-cosine-score", type=float, default=0.38, help="Minimum dense cosine score for post-retrieval chunk gating (0 disables)")
+    parser.add_argument("--min-bm25-score", type=float, default=8.5, help="Minimum weighted BM25 score backstop for exact acronym/keyword matches")
     parser.add_argument("--embedding-model", help="Required for local dense/hybrid retrieval; graded endpoint ignores model selection")
     parser.add_argument("--embedding-endpoint", help="Defaults to the generation endpoint")
     parser.add_argument("--embedding-revision", help="Local model revision or cache version tag for a served model")
@@ -372,6 +374,8 @@ def main():
         "retriever": args.retriever,
         "candidate_k": args.candidate_k,
         "rrf_constant": args.rrf_constant,
+        "min_cosine_score": args.min_cosine_score,
+        "min_bm25_score": args.min_bm25_score,
         "embedding_model": args.embedding_model,
         "embedding_endpoint": args.embedding_endpoint,
         "embedding_revision": args.embedding_revision,
