@@ -19,4 +19,5 @@ hostname
 nvidia-smi
 python -c 'import torch, sentence_transformers; x = torch.zeros(1, device="cuda"); print("CUDA preflight passed:", torch.cuda.get_device_name(0), flush=True)'
 
-bash run_expanded_evaluation.sh "results/expanded/job-${SLURM_JOB_ID}/selected-config.json"
+# Optional evaluator arguments, e.g. --config PATH, are forwarded unchanged.
+bash run_expanded_evaluation.sh "results/expanded/job-${SLURM_JOB_ID}/selected-config.json" "$@"

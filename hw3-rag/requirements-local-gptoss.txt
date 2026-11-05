@@ -1,0 +1,6 @@
+# Optional local 20B experiment environment; not needed for course endpoint inference.
+-r requirements.txt
+transformers>=4.55
+accelerate>=1.10
+triton>=3.4
+kernels==0.17.2

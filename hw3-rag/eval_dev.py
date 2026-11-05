@@ -292,6 +292,8 @@ def main():
     parser.add_argument("--baseline", action="store_true", help="Select the BM25 baseline (the default)")
     parser.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
     parser.add_argument("--answer-prompt", choices=["baseline", "grounded"], default="baseline", help="Answer evidence policy and passage formatting")
+    parser.add_argument("--answer-style", choices=["default", "concise"], default="default")
+    parser.add_argument("--local-reasoning-effort", choices=["low", "medium", "high"], default="low", help="Temporary local gpt-oss chat-template setting")
     parser.add_argument("--retrieval-context", choices=["current", "rewrite", "carry_forward"], default="current")
     parser.add_argument("--retrieval-history-limit", type=int, default=4, help="Previous user turns or raw retrieval lists available to retrieval")
     parser.add_argument("--rewrite-model", help="Defaults to the answer model; does not change memory extraction")
@@ -356,6 +358,8 @@ def main():
         "mode": "baseline",
         "top_k": args.top_k,
         "answer_prompt": args.answer_prompt,
+        "answer_style": args.answer_style,
+        "local_reasoning_effort": args.local_reasoning_effort,
         "retrieval_context": args.retrieval_context,
         "retrieval_history_limit": args.retrieval_history_limit,
         "rewrite_model": args.rewrite_model or args.model,
