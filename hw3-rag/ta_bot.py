@@ -462,8 +462,9 @@ class TABot:
         if not rows and self.memory_mode == "none":
             answer = "I couldn't find relevant evidence in the course readings."
         elif self.answer_prompt == "teammate":
+            formatted_rows = self._format_rows_with_abstracts(rows)
             evidence = "\n\n".join(
-                f"[{row['paper_id']}] {row['title']}\n{self._format_chunk_text(row)[:2600]}" for row in rows)
+                f"[{row['paper_id']}] {row['title']}\n{text[:2600]}" for row, text in formatted_rows)
             system = (ANSWER_PROMPTS["teammate"] + "Stored facts for this user:\n"
                       + json.dumps(self.get_memory(user_id)) + "\n\nPaper evidence:\n" + evidence)
             messages = ([{"role": "system", "content": system}] + history[-6:]
@@ -471,7 +472,8 @@ class TABot:
             raw = self._generate_answer(messages)
             answer, citations = self._parse_teammate_answer(raw, rows)
         else:
-            evidence = "\n\n".join(f"[{row['paper_id']}] {row['title']}\n{self._format_chunk_text(row)}" for row in rows)
+            formatted_rows = self._format_rows_with_abstracts(rows)
+            evidence = "\n\n".join(f"[{row['paper_id']}] {row['title']}\n{text}" for row, text in formatted_rows)
             messages = [{"role": "system", "content": ANSWER_PROMPTS[self.answer_prompt]}]
             if self.answer_style == "concise":
                 messages[0]["content"] += " Give a direct answer, normally within 150 words. Do not repeat the question."
@@ -485,7 +487,7 @@ class TABot:
                 passages = "\n".join(
                     f'<paper id="{escape(row["paper_id"], quote=True)}" '
                     f'title="{escape(row["title"], quote=True)}">\n'
-                    f'{escape(self._format_chunk_text(row))}\n</paper>' for row in rows)
+                    f'{escape(text)}\n</paper>' for row, text in formatted_rows)
                 content = f"<retrieved_evidence>\n{passages}\n</retrieved_evidence>"
                 if self.memory_mode == "extracted":
                     content += "\n<stored_user_facts>\n" + escape(json.dumps(self.get_memory(user_id))) + "\n</stored_user_facts>"
@@ -559,14 +561,32 @@ class TABot:
         self.last_search_audit["fused_ranking"] = fused
         return self._select_chunks(fused)
 
-    def _format_chunk_text(self, row: dict) -> str:
-        """Fold clean paper abstract from corpus.db into #000 Front matter chunks."""
+    def _format_chunk_text(self, row: dict, force_abstract: bool = False) -> str:
+        """Fold clean paper abstract from corpus.db into #000 chunks or the first chunk of a paper."""
         text = row["text"]
-        if row.get("chunk_id", "").endswith("#000"):
+        if force_abstract or row.get("chunk_id", "").endswith("#000"):
             abstract = self.abstracts.get(row.get("paper_id"), "")
             if abstract and abstract[:50].lower() not in text.lower():
-                return f"{text}\n\nAbstract:\n{abstract}"
+                if row.get("chunk_id", "").endswith("#000"):
+                    return f"{text}\n\nAbstract:\n{abstract}"
+                return f"Abstract:\n{abstract}\n\n{text}"
         return text
+
+    def _format_rows_with_abstracts(self, rows: list[dict]) -> list[tuple[dict, str]]:
+        """Ensure the first selected chunk of each cited paper includes its abstract if missing."""
+        seen_papers = set()
+        formatted = []
+        for row in rows:
+            pid = row.get("paper_id")
+            abstract = self.abstracts.get(pid, "")
+            already_in_paper = abstract and any(
+                abstract[:50].lower() in r["text"].lower()
+                for r in rows if r.get("paper_id") == pid
+            )
+            first_for_paper = pid not in seen_papers and not already_in_paper
+            seen_papers.add(pid)
+            formatted.append((row, self._format_chunk_text(row, force_abstract=first_for_paper)))
+        return formatted
 
     def _passes_threshold(self, row: dict) -> bool:
         """Gate out non-corpus queries while preserving acronym/lexical and semantic hits."""
@@ -576,33 +596,52 @@ class TABot:
             return True
         if "cosine_score" not in row and "bm25_score" not in row:
             return True
-        cosine = float(row.get("cosine_score", 0.0))
-        bm25 = float(row.get("bm25_score", 0.0))
-        bm25_per_term = float(row.get("bm25_per_term", 0.0))
+        cosine = float(row.get("cosine_score") or 0.0)
+        bm25 = float(row.get("bm25_score") or 0.0)
+        bm25_per_term = float(row.get("bm25_per_term") or 0.0)
         if cosine >= self.min_cosine_score:
             return True
-        if cosine >= 0.25 and bm25 >= self.min_bm25_score and bm25_per_term >= 4.0:
+        if cosine >= 0.25 and bm25 >= self.min_bm25_score and bm25_per_term >= 2.5:
             return True
         return False
 
-    def _select_chunks(self, ranked):
-        """Filter by relevance threshold, prioritize prose over corrupted chunks, and enforce paper cap."""
-        passing = [r for r in ranked if self._passes_threshold(r)]
-        if not passing:
-            return []
-        prose = [r for r in passing if 0.35 <= self.chunk_quality.get(r["chunk_id"], 1.0) <= 1.5]
-        non_prose = [r for r in passing if not (0.35 <= self.chunk_quality.get(r["chunk_id"], 1.0) <= 1.5)]
-        ordered = prose + non_prose
+    def _passes_candidate_filter(self, row: dict) -> bool:
+        """Once a query passes the gate, retain strong dense or BM25 RRF candidates."""
+        if self.retriever == "bm25" or self.min_cosine_score <= 0:
+            return True
+        if self.dense_index is not None and self.dense_index.vectors.shape[1] <= 128:
+            return True
+        if "cosine_score" not in row and "bm25_score" not in row:
+            return True
+        cosine = float(row.get("cosine_score") or 0.0)
+        bm25 = float(row.get("bm25_score") or 0.0)
+        return cosine >= 0.30 or bm25 >= self.min_bm25_score
+
+    def _cap_per_paper(self, rows: list[dict], limit: int) -> list[dict]:
+        """Apply pre-fusion per-document grouping (Top-m-P) while prioritizing prose chunks."""
+        if not self.max_chunks_per_paper:
+            return rows[:limit]
+        prose = [r for r in rows if 0.35 <= self.chunk_quality.get(r["chunk_id"], 1.0) <= 1.5]
+        non_prose = [r for r in rows if not (0.35 <= self.chunk_quality.get(r["chunk_id"], 1.0) <= 1.5)]
         selected, counts = [], {}
-        for row in ordered:
+        for row in prose + non_prose:
             pid = row["paper_id"]
-            if self.max_chunks_per_paper and counts.get(pid, 0) >= self.max_chunks_per_paper:
+            if counts.get(pid, 0) >= self.max_chunks_per_paper:
                 continue
             selected.append(row)
             counts[pid] = counts.get(pid, 0) + 1
-            if len(selected) == self.top_k:
+            if len(selected) == limit:
                 break
         return selected
+
+    def _select_chunks(self, ranked):
+        """Filter by relevance threshold, prioritize prose over corrupted chunks, and enforce paper cap."""
+        if not any(self._passes_threshold(r) for r in ranked):
+            return []
+        passing = [r for r in ranked if self._passes_candidate_filter(r)]
+        if not passing:
+            return []
+        return self._cap_per_paper(passing, self.top_k)
 
     def _context_terms(self, raw, payload, message):
         terms = json.loads(raw)
@@ -632,13 +671,14 @@ class TABot:
         match = " OR ".join(f'"{term}"' for term in unique_terms)
         if not match:
             return []
+        scan_limit = max(limit * 8, 120) if self.max_chunks_per_paper else limit
         rows = self.index.execute(
             "SELECT chunk_id, paper_id, title, text, -bm25(search, 0, 0, 3.0, 1.0, 1.0) AS score "
             "FROM search WHERE search MATCH ? ORDER BY bm25(search, 0, 0, 3.0, 1.0, 1.0), chunk_id LIMIT ?",
-            (match, limit),
+            (match, scan_limit),
         ).fetchall()
         n_terms = max(len(unique_terms), 1)
-        return [
+        candidates = [
             {
                 "chunk_id": cid,
                 "paper_id": pid,
@@ -649,6 +689,7 @@ class TABot:
             }
             for cid, pid, title, text, score in rows
         ]
+        return self._cap_per_paper(candidates, limit)
 
     def _embed_texts(self, texts):
         import numpy as np
@@ -710,7 +751,8 @@ class TABot:
             "fingerprint": self.dense_index.fingerprint,
             "cache_hit": self.dense_index.cache_hit,
             "cache_path": str(self.dense_index.cache_path) if self.dense_index.cache_path else None}
-        return self.dense_index.search(query, limit)
+        scan_limit = max(limit * 8, 120) if self.max_chunks_per_paper else limit
+        return self._cap_per_paper(self.dense_index.search(query, scan_limit), limit)
 
     def _retrieve(self, key, message):
         previous = self.retrieval_sessions.get(key, [])

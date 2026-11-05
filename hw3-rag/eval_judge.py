@@ -198,8 +198,10 @@ def main():
     p.add_argument('--max-context-tokens', type=int, default=16384, help='Local input + output budget; fail rather than truncate')
     p.add_argument('--timeout', type=int, default=180)
     p.add_argument('--case-id', action='append', help='Repeat to select specific conversations')
+    p.add_argument('--group', action='append', help='Repeat to select specific groups')
     p.add_argument('--limit', type=int, help='Maximum conversations, not turns')
     p.add_argument('--prepare-only', action='store_true', help='Save judge inputs without loading/calling a model')
+    p.add_argument('--continue-on-error', action='store_true', help='Record parse/quote warnings and continue judging remaining cases')
     existing = p.add_mutually_exclusive_group()
     existing.add_argument('--resume', action='store_true')
     existing.add_argument('--overwrite', action='store_true')
@@ -212,7 +214,8 @@ def main():
     data = json.loads(raw)
     if data.get('mock'):
         p.error('Mock outputs cannot measure answer quality')
-    selected = [(g, r) for g, r in cases(data) if not a.case_id or r['id'] in a.case_id]
+    selected = [(g, r) for g, r in cases(data)
+                if (not a.case_id or r['id'] in a.case_id) and (not a.group or g in a.group)]
     if a.case_id and set(a.case_id) - {r['id'] for _, r in selected}:
         p.error('Unknown --case-id')
     if a.limit:
@@ -220,7 +223,7 @@ def main():
     if not selected:
         p.error('No conversations found')
     config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(a).items()
-              if k not in ('resume', 'overwrite', 'output', 'prepare_only')}
+              if k not in ('resume', 'overwrite', 'output', 'prepare_only', 'continue_on_error', 'group')}
     fingerprint = hashlib.sha256((hashlib.sha256(raw).hexdigest() + PROMPT + json.dumps(config, sort_keys=True)).encode()).hexdigest()
     report = {'source': str(a.input), 'source_sha256': hashlib.sha256(raw).hexdigest(),
               'fingerprint': fingerprint, 'config': config, 'judge_prompt': PROMPT,
@@ -251,15 +254,27 @@ def main():
                     if judge is None:
                         judge = Judge(a)
                     entry['raw_response'] = judge.generate(entry['messages'])
-                    entry['judgment'] = parse_judgment(entry['raw_response'], supplied)
+                    try:
+                        entry['judgment'] = parse_judgment(entry['raw_response'], supplied)
+                    except ValueError as vex:
+                        if a.continue_on_error and 'Finding quotes' in str(vex):
+                            text = entry['raw_response'].strip()
+                            if text.startswith('```') and text.endswith('```'):
+                                text = '\n'.join(text.splitlines()[1:-1])
+                            fallback = json.loads(text)
+                            fallback['quote_warning'] = str(vex)
+                            entry['judgment'] = fallback
+                        else:
+                            raise
             except Exception as exc:
                 entry['error'] = f'{type(exc).__name__}: {exc}'
-                report['status'] = 'failed'
+                if not a.continue_on_error:
+                    report['status'] = 'failed'
             report['records'].append(entry)
             save(a.output, report)
-            if 'error' in entry:
+            if 'error' in entry and not a.continue_on_error:
                 raise SystemExit(f"ERROR {record['id']}: {entry['error']}; saved {a.output}")
-        if not a.prepare_only:
+        if not a.prepare_only and record['id'] in report['summary']['conversations']:
             scores = report['summary']['conversations'][record['id']]
             print(f"{record['id']}: overall={scores['overall']} / 5; saved {a.output}", flush=True)
     report['status'] = 'prepared' if a.prepare_only else 'complete'
