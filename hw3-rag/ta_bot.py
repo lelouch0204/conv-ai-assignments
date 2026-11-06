@@ -293,14 +293,14 @@ class TABot:
         if config.get("mode", "baseline") not in allowed_modes:
             raise ValueError(f"{config.get('mode', 'baseline')} is not in the available modes")
 
-        self.top_k = int(config.get("top_k", 5))
+        self.top_k = int(config.get("top_k", 8))
         self.history_limit = int(config.get("history_limit", 4))
         self.timeout = float(config.get("timeout", 30))
 
         if self.top_k < 1 or self.history_limit < 0 or self.timeout <= 0:
             raise ValueError("Invalid retrieval, history or timeout setting")
         self.history = {}
-        self.retriever = config.get("retriever", "bm25")
+        self.retriever = config.get("retriever", "hybrid")
         if self.retriever not in {"bm25", "dense", "hybrid"}:
             raise ValueError("Unknown retriever")
         self.candidate_k = int(config.get("candidate_k", 20))
@@ -321,11 +321,11 @@ class TABot:
         self.embedding_encoder = None
         self.dense_index = None
         self.last_search_audit = None
-        self.retrieval_context = config.get("retrieval_context", "current")
+        self.retrieval_context = config.get("retrieval_context", "rewrite")
         if self.retrieval_context not in {"current", "rewrite", "carry_forward"}:
             raise ValueError("Unknown retrieval_context")
         self.retrieval_history_limit = int(config.get("retrieval_history_limit", 4))
-        self.max_chunks_per_paper = int(config.get("max_chunks_per_paper", 0))
+        self.max_chunks_per_paper = int(config.get("max_chunks_per_paper", 2))
         self.context_max_terms = int(config.get("context_max_terms", 8))
         self.context_max_term_chars = int(config.get("context_max_term_chars", 120))
         if self.max_chunks_per_paper < 0 or min(self.context_max_terms, self.context_max_term_chars) < 1:
@@ -334,7 +334,7 @@ class TABot:
             raise ValueError("candidate_k must be >= top_k with a paper cap")
         self.rewrite_tokens = int(config.get("rewrite_max_tokens", 128))
         self.rewrite_model_name = config.get("rewrite_model") or config.get("model")
-        self.rewrite_prompt = config.get("rewrite_prompt", "standalone")
+        self.rewrite_prompt = config.get("rewrite_prompt", "context_terms")
         if self.rewrite_prompt not in REWRITE_PROMPTS:
             raise ValueError("Unknown rewrite_prompt")
         self.rewrite_history = config.get("rewrite_history") or (
@@ -347,14 +347,14 @@ class TABot:
             raise ValueError("Invalid retrieval context settings")
         self.retrieval_sessions = {}
         self.last_retrieval_audit = None
-        self.memory_mode = config.get("memory_mode", "none")
+        self.memory_mode = config.get("memory_mode", "extracted")
         if self.memory_mode not in {"none", "extracted"}:
             raise ValueError("Unknown memory_mode")
         self.memory_prompt = config.get("memory_prompt", "few_shot")
         if self.memory_prompt not in {"zero_shot", "few_shot"}:
             raise ValueError("Unknown memory_prompt")
         self.memory_answer_prompt = config.get("memory_answer_prompt", "complete")
-        self.answer_prompt = config.get("answer_prompt", "baseline")
+        self.answer_prompt = config.get("answer_prompt", "grounded")
         self.answer_style = config.get("answer_style", "default")
         if self.answer_style not in {"default", "concise"}:
             raise ValueError("Unknown answer_style")
@@ -550,13 +550,22 @@ class TABot:
             return self._select_chunks(rows)
         if not query.strip():
             return []
-        dense = self._dense_search(query, self.candidate_k)
+        dense = []
+        try:
+            dense = self._dense_search(query, self.candidate_k)
+        except Exception:
+            dense = []
         self.last_search_audit["dense_candidates"] = dense
         if self.retriever == "dense":
-            return self._select_chunks(dense)
+            if dense:
+                return self._select_chunks(dense)
+            rows = self._bm25_search(query, self.candidate_k if self.max_chunks_per_paper else self.top_k)
+            return self._select_chunks(rows)
         from dense_retrieval import reciprocal_rank_fusion
         lexical = self._bm25_search(query, self.candidate_k)
         self.last_search_audit["bm25_candidates"] = lexical
+        if not dense:
+            return self._select_chunks(lexical)
         fused = reciprocal_rank_fusion({"bm25": lexical, "dense": dense}, self.rrf_constant, 2 * self.candidate_k)
         self.last_search_audit["fused_ranking"] = fused
         return self._select_chunks(fused)
@@ -747,10 +756,11 @@ class TABot:
                     identity["local_snapshot"] = str(Path(cached).resolve().parent) if isinstance(cached, str) else None
             self.dense_index = DenseIndex(chunks, texts, self._embed_texts, identity,
                                           self.config.get("embedding_cache_dir", "results/embedding-cache"))
-        self.last_search_audit["embedding_index"] = {
-            "fingerprint": self.dense_index.fingerprint,
-            "cache_hit": self.dense_index.cache_hit,
-            "cache_path": str(self.dense_index.cache_path) if self.dense_index.cache_path else None}
+        if self.last_search_audit is not None:
+            self.last_search_audit["embedding_index"] = {
+                "fingerprint": self.dense_index.fingerprint,
+                "cache_hit": self.dense_index.cache_hit,
+                "cache_path": str(self.dense_index.cache_path) if self.dense_index.cache_path else None}
         scan_limit = max(limit * 8, 120) if self.max_chunks_per_paper else limit
         return self._cap_per_paper(self.dense_index.search(query, scan_limit), limit)
 
