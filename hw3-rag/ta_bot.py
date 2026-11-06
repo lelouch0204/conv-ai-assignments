@@ -968,6 +968,12 @@ class TABot:
             The user whose memory to clear.
         """
         self.memory.pop(user_id, None)
+        for key in list(self.history):
+            if key[0] == user_id:
+                del self.history[key]
+        for key in list(self.retrieval_sessions):
+            if key[0] == user_id:
+                del self.retrieval_sessions[key]
 
     def get_memory(self, user_id: str) -> list[str]:
         """
