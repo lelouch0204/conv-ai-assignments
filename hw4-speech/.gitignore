@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+a4-agent-*.out
+vllm-*.log
+run_output/
+synthetic_recordings/
+*.sif
