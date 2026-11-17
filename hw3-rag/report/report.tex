@@ -1,0 +1,159 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.7in,top=0.6in,bottom=0.6in]{geometry}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% Tight section headings to strictly guarantee <= 3 pages
+\titlespacing\section{0pt}{6pt plus 1pt minus 1pt}{2pt plus 1pt minus 1pt}
+\titlespacing\subsection{0pt}{4pt plus 1pt minus 1pt}{1pt plus 1pt minus 1pt}
+
+\title{\textbf{\Large The Course TA-Bot: Conversational RAG with Memory, Abstract Folding, and Pre-RRF Document Grouping}}
+\author{\textbf{Nandan Bharatkumar Parikh} \quad \textbf{Gwangyeop Lee} \\
+School of Interactive Computing, Georgia Institute of Technology \\
+\texttt{\{nparikh44, glee\}@gatech.edu}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\section{System Architecture \& Retrieval Pipeline}
+
+The course TA-bot must resolve conversational ambiguities, retrieve relevant technical evidence from SQLite \texttt{corpus.db}, ground generation strictly within evidence, and isolate user-specific memory across distinct sessions. Operating over 108 academic papers (1,595 chunks), our architecture addresses two pervasive failure modes: \emph{front-matter starvation} via dynamic \emph{abstract folding}, and \emph{pre-fusion candidate monopolization} via \emph{Pre-RRF Per-Document Grouping ($\text{Top-}m\text{-}P$)}. Evaluated over the full 216-case expanded benchmark on an H100 GPU using \texttt{meta-llama/Llama-3.1-8B-Instruct}, our pipeline achieves 100\% single-turn hit-rate, 100\% multi-turn hit-rate, 100\% positive and negative memory probe compliance, and an overall LLM-judge macro score of \textbf{3.831 / 5.0} (outperforming a pure-lexical BM25 baseline by \textbf{+0.623}).
+
+\subsection{Corpus Analysis and Abstract Folding}
+A critical vulnerability in standard passage chunking is the detachment of paper abstracts from introductory text. In \texttt{corpus.db}, 88 out of 108 papers (81.5\%) have a chunk index 0 (\texttt{\#000}) consisting solely of front-matter (titles, author lists, and university affiliations) rather than paper prose. When hybrid retrieval ranks \texttt{\#000} first, the generator is deprived of core theoretical claims.
+Rather than re-indexing or mutating database hashes, our pipeline implements \emph{abstract folding}: at prompt-assembly time, \texttt{TABot.\_format\_rows\_with\_abstracts} queries \texttt{papers.abstract} and prepends the clean abstract into the first selected chunk of each cited paper. This equips the generator with authoritative thesis summaries while preserving immutable database footprints.
+
+\subsection{Hybrid Dense-Lexical Fusion and Relevance Gating}
+User queries exhibit substantial lexical variance. We implement hybrid retrieval fusing two complementary signals via Reciprocal Rank Fusion (RRF; constant $k=60$):
+\begin{enumerate}
+    \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+    \item \textbf{Lexical BM25}: SQLite FTS5 index over chunks with 3$\times$ weight on paper title (\texttt{bm25(search, 0, 0, 3.0, 1.0, 1.0)}). Queries are stripped of conversational stopwords (e.g., ``what'', ``explain'', ``papers'') to prevent spurious lexical matches.
+    \item \textbf{Dense Semantic Search}: 768-dimensional embeddings generated with \texttt{BAAI/bge-base-en-v1.5} cosine similarity over concatenated title, lecture, and chunk text representations.
+\end{enumerate}
+\textbf{Query-Level Relevance Gating}: Unchecked RRF is scale-free ($1/(60+\text{rank})$) and unconditionally returns $k$ candidates even on non-corpus or personal queries. We apply a dual query gate: a query is admitted if $\max(\text{cosine}) \ge 0.38$ or ($\max(\text{cosine}) \ge 0.25 \land \text{bm25} \ge 8.5$). On non-corpus turns (e.g., ``What name did I tell you?''), retrieval yields $\emptyset$, forcing the model to reply exclusively from user memory without hallucinating paper citations.
+
+\section{Memory Design, Hygiene \& Privacy Policy}
+
+The memory system addresses cross-session personalization while defending against privacy leakage, prompt injections, and stale conversational carry-over.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\linewidth]{ablation_plot.pdf}
+\vspace{-0.6em}
+\caption{\textbf{Ablation Study on Pre-RRF Document Grouping ($\text{Top-}m\text{-}P$)}. \emph{Left}: Mean distinct papers in the top-20 candidate pool across 186 expanded retrieval cases. Uncapped pools are severely monopolized by the dominant paper (averaging 18.4 slots across BM25 and dense channels). $\text{Top-}m\text{-}P$ ($m=2$) expands diversity to $>12$ papers per pool. \emph{Right}: Impact on multi-paper synthesis (\texttt{dev-mt-02}, requiring \texttt{L10-05}, \texttt{L10-06}, and \texttt{L09-07}) and Dev Suite LLM Judge macro score (3.60 to 3.82 on a 1--5 scale).}
+\label{fig:ablation}
+\vspace{-0.9em}
+\end{figure*}
+
+\subsection{What We Store, When We Write, and Extraction Mechanism}
+We restrict memory storage to four legitimate user facets: (1) user preferred name, (2) academic and research interests, (3) current semester/course project topics, and (4) ongoing response style preferences (e.g., concise bullet points).
+\textbf{When Written and Updated}: Extraction is triggered synchronously at the beginning of every user turn (\texttt{TABot.chat}), before document retrieval and answer generation. \texttt{TABot.\_extract\_memory} queries the model with the incoming user message alongside current \texttt{existing\_facts} using few-shot structured prompting (\texttt{MEMORY\_FEW\_SHOT\_PROMPT}). When new user attributes are stated, updated, or contradicted, the extractor emits atomic JSON operations (\texttt{add}, \texttt{update}, \texttt{delete}) keyed by fact ID. Non-personal or irrelevant turns emit empty operations, leaving the store unaltered. Atomic validation ensures malformed operations or unknown IDs fail safely without modifying prior memory.
+
+\subsection{Privacy Boundaries and Refusal Guarantees}
+In compliance with assignment requirements, the bot refuses to store sensitive credentials (passwords, API keys, authentication tokens, SSNs), private financial/medical identifiers, and transient preferences (e.g., ``for this turn only''). 
+When tested with negative memory probes, the relevance gate returns zero research chunks, and the generator strictly enforces non-storage. Furthermore, when \texttt{reset\_memory(user\_id)} is invoked by the harness, the bot not only empties \texttt{self.memory[user\_id]}, but also purges \texttt{self.history} and \texttt{self.retrieval\_sessions} for all session keys belonging to that user. This ensures pre-reset utterances never leak into subsequent sessions.
+
+\section{Ablation Study: Pre-RRF Per-Document Grouping ($\text{Top-}m\text{-}P$)}
+
+\subsection{The Monopolization Failure Mode}
+Standard RAG architectures apply document limits (e.g., \texttt{max\_chunks\_per\_paper}) \emph{post-fusion} on the final selected list. Across our 186 expanded retrieval cases, an empirical audit revealed that in 98.4\% of queries, the \#1 ranked paper captured $\ge 10$ out of 20 candidate slots; on average, the most dominant paper captured \textbf{18.4 out of 20 candidate slots} (averaged across both BM25 and dense retrieval channels). Consequently, the raw top-20 pool contained only \textbf{1.96} distinct papers in BM25 and \textbf{1.69} distinct papers in dense retrieval (Figure~\ref{fig:ablation}, left).
+In multi-paper comparative queries---such as \texttt{dev-mt-02}, which requires synthesizing Direct Preference Optimization (\texttt{L10-05}), Constitutional AI (\texttt{L10-06}), and Pretraining with Human Preferences (\texttt{L09-07})---candidate pools were completely saturated by chunks of \texttt{L10-06}, starving \texttt{L10-05} from ever entering RRF fusion.
+
+\subsection{Pre-RRF Grouping Formulation ($\text{Top-}m\text{-}P$) and Experimental Controls}
+To resolve pre-fusion candidate starvation, we introduce \emph{Pre-RRF Per-Document Grouping} ($\text{Top-}m\text{-}P$). In both \texttt{\_bm25\_search} and \texttt{\_dense\_search}, we expand initial scanning limits to $\max(\text{limit} \times 8, 120)$ chunks, sort candidates while prioritizing prose chunks over corrupted formatting ($0.35 \le \text{quality} \le 1.5$), and select at most $m=2$ chunks per unique \texttt{paper\_id} until the candidate pool of size $K=20$ is filled.
+\textbf{Ablation Controls}: To isolate the single axis of candidate pool formation, all other pipeline components are held constant between the baseline and ablated configurations: identical hybrid scoring (BM25 + BGE embeddings), RRF constant ($k=60$), dual relevance gating ($\ge 0.38$ / $\ge 0.25 \land 8.5$), prompt templates, abstract folding, and deterministic generation settings (\texttt{temperature=0.0}, \texttt{seed=42}). The uncapped baseline feeds raw top-20 candidates per retriever directly into fusion.
+
+\subsection{Empirical Analysis and Results}
+As demonstrated in Figure~\ref{fig:ablation} and Table~\ref{tab:results}:
+\begin{itemize}
+    \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+    \item \textbf{Pool Diversity}: Candidate diversity jumped by $>6.3\times$, expanding from 1.96 to \textbf{13.30} distinct papers in BM25, and from 1.69 to \textbf{12.42} distinct papers in dense pools.
+    \item \textbf{Multi-Paper Synthesis}: In \texttt{dev-mt-02}, retrieval hit-rate leaped from 66.7\% to \textbf{100.0\%}, with all three gold papers (\texttt{L10-05}, \texttt{L10-06}, \texttt{L09-07}) ranking in the top 4 of the fused evidence.
+    \item \textbf{Dev Judge Score}: The holistic Dev Suite (15 dialogues) LLM-Judge macro score rose from 3.60 to \textbf{3.822 / 5.0} (plotted as 3.82 in Figure~\ref{fig:ablation}, right), eliminating all 1/5 and 2/5 scores across the dev suite.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+\textbf{Configuration / Pipeline} & \textbf{Dev ST} & \textbf{Dev MT} & \textbf{Exp ST} & \textbf{Exp MT} & \textbf{Exp Judge Mean} \\
+\midrule
+Uncapped Hybrid Baseline & 100.0\% & 66.7\% & 100.0\% & 93.8\% & 3.600 / 5.0 \\
+Standard Pure BM25 Baseline & 100.0\% & 100.0\% & 100.0\% & 100.0\% & 3.208 / 5.0 \\
+\textbf{Our Complete Architecture (Top-$m$-P + Abs)} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{3.831 / 5.0} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Retrieval Hit-Rate and LLM Judge Performance}. Dev Single-Turn (10), Dev Multi-Turn (3), Expanded Custom Single-Turn (35), Expanded Custom Multi-Turn (8), and Full Expanded Benchmark Macro Mean (216 cases / 292 turns). Dev suite judge macro score reached 3.822.}
+\label{tab:results}
+\vspace{-1.2em}
+\end{table}
+
+\section{End-to-End System Performance \& Benchmark Evaluation}
+
+We evaluated our complete architecture across all 216 expanded test conversations (292 total turns) using \texttt{meta-llama/Llama-3.1-8B-Instruct} on an H100 GPU against a pure-lexical BM25 baseline (Table~\ref{tab:judge}).
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Benchmark Group / Metric} & \textbf{Standard Lexical Baseline (BM25)} & \textbf{Our Proposed Architecture} & \textbf{Advantage} \\
+\midrule
+\textbf{Overall Macro Mean (All 216)} & 3.208 / 5.0 & \textbf{3.831 / 5.0} & \textbf{+0.623} \\
+\quad $\bullet$ \texttt{custom\_single\_turn} (35) & 3.029 / 5.0 & \textbf{4.118 / 5.0} & \textbf{+1.089} \\
+\quad $\bullet$ \texttt{custom\_multi\_turn} (8) & 3.263 / 5.0 & \textbf{4.000 / 5.0} & \textbf{+0.737} \\
+\quad $\bullet$ \texttt{memory\_negative} (15) & 2.931 / 5.0 & \textbf{4.200 / 5.0} & \textbf{+1.269} \\
+\quad $\bullet$ \texttt{coverage\_multi\_turn} (35) & 3.029 / 5.0 & \textbf{3.606 / 5.0} & \textbf{+0.577} \\
+\quad $\bullet$ \texttt{coverage\_single\_turn} (108) & 3.417 / 5.0 & \textbf{3.842 / 5.0} & \textbf{+0.425} \\
+\midrule
+\textbf{Accuracy Dimension} & 3.142 / 5.0 & \textbf{3.779 / 5.0} & \textbf{+0.637} \\
+\textbf{Completeness Dimension} & 3.187 / 5.0 & \textbf{3.862 / 5.0} & \textbf{+0.675} \\
+\textbf{Grounding Dimension} & 3.730 / 5.0 & \textbf{4.460 / 5.0} & \textbf{+0.730} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Comprehensive Benchmark Scorecard} across 292 judged turns.}
+\label{tab:judge}
+\vspace{-0.9em}
+\end{table}
+
+\textbf{Retrieval Hit-Rate vs. Downstream Answer Quality}: While the pure BM25 baseline attains 100\% retrieval hit-rate (verifying that the gold paper is cited), it achieves a substantially lower overall judge macro score (\textbf{3.208 vs. 3.831 / 5.0}). This demonstrates that retrieval hit-rate is necessary but insufficient for conversational quality: pure BM25 frequently matches peripheral or front-matter chunks (\texttt{\#000}) that lack substantive thesis explanations. Without abstract folding or semantic reranking, prompt contexts are flooded with noisy text, leading the generator to output ungrounded assertions or terse 2-word answers (e.g., answering literally ``positional bias'' on \texttt{custom-st-20}, receiving 1/5). Furthermore, lexical BM25 suffers from citation collapse during complex multi-turn synthesis (dropping to 37.5\% in \texttt{custom-mt}), and uses rigid regex refusals on negative memory probes that fail to engage natural dialogue. In contrast, our complete architecture combines abstract folding, semantic grounding, and relevance gating to achieve balanced, well-cited answers across all dimensions.
+
+\section{LLM Judge Failure Analysis (Bonus)}
+
+In accordance with the assignment's bonus invitation, we document a concrete failure mode where the LLM judge penalized our model erroneously on \textbf{\texttt{custom-st-27}}:
+\begin{itemize}
+    \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+    \item \textbf{Question}: \emph{``Why does TOFU use fictitious author profiles to evaluate unlearning?''} [Gold: \texttt{L15-03}].
+    \item \textbf{Model Answer}: \emph{``TOFU uses fictitious author profiles to evaluate unlearning because the central objective of TOFU is to create a `clean' unlearning setup, where they have complete control and knowledge about the source of information to be unlearned [L15-03]. This is necessary to ensure that the evaluation of unlearning is not influenced by any biases or information from the pretraining data...''}
+    \item \textbf{Retrieved Paper Excerpt (\texttt{L15-03})}: Chunk 1: \emph{``...the central objective of TOFU is to create a `clean' unlearning setup, where we have complete control and knowledge about the source of information to be unlearned.''} Chunk 3: \emph{``Upon finetuning base LLMs on this dataset, we offer a clearly defined task to forget some of the fictitious authors. This synthetic data allows us to pinpoint the exact and only source of information to be unlearned, allowing us to robustly evaluate unlearning...''}
+    \item \textbf{Judge Verdict \& Rationale}: Score \textbf{1 / 5}. The judge wrote: \emph{``The answer is fundamentally wrong because it states that TOFU uses fictitious author profiles to evaluate unlearning, but the provided evidence shows that TOFU is actually a task of fictitious unlearning for LLMs, and the author profiles are used for finetuning and creating a `clean' unlearning setup.''}
+\end{itemize}
+\textbf{Failure Diagnosis}: The judge committed a fatal semantic fallacy: it claimed that author profiles were used for fine-tuning \emph{rather than} evaluating unlearning. In fact, as explicitly stated in Chunk 3, the synthetic author profiles are fine-tuned \emph{precisely to create} the controlled target required to robustly evaluate unlearning without interference from pretraining memorization. The judge penalized the model for accurately articulating the paper's core scientific motivation.
+
+\section{Reproducibility \& Runtime Settings}
+All evaluation runs execute deterministically with \texttt{temperature=0.0} and \texttt{seed=42}. Configuration parameters are loaded strictly via \texttt{config} without hardcoded paths or external API dependencies:
+\begin{itemize}
+    \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+    \item \textbf{Dev Evaluation}: \texttt{python eval\_dev.py --endpoint \$URL --model \$MODEL}
+    \item \textbf{Expanded Evaluation}: \texttt{python eval\_expanded.py --endpoint \$URL --model \$MODEL --scope all --output results/expanded.json}
+    \item \textbf{Key Config}: \texttt{top\_k=8}, \texttt{candidate\_k=20}, \texttt{max\_chunks\_per\_paper=2}, \texttt{min\_cosine\_score=0.38}, \texttt{min\_bm25\_score=8.5}, \texttt{retriever="hybrid"}.
+\end{itemize}
+\textbf{Empirical Repeatability}: Across two independent SLURM execution jobs on an H100 GPU under fixed seed 42 (\texttt{job-6826842} and \texttt{job-6827619}), our expanded benchmark macro judge score reproduced within $\pm 0.007$ (\textbf{3.824} vs. \textbf{3.831 / 5.0}, $<0.2\%$ variance), yielding identical 100\% retrieval hit-rates and memory probe outcomes.
+
+\section{AI-Use Disclosure}
+We used AI coding assistants (Google Antigravity with Gemini and Claude Opus) as pair programmers throughout this assignment. 
+\textbf{How AI was used}: (1) diagnosing SQLite FTS5 query behavior and stopword collisions; (2) profiling candidate distributions across the 186-case expanded dataset; (3) generating initial scaffolding for the standalone SVG ablation figure; and (4) drafting LaTeX tables from raw JSON evaluation outputs.
+\textbf{Human verification}: All architectural decisions (abstract folding, dual-relevance gating, $\text{Top-}m\text{-}P$ document grouping), mathematical threshold derivations, SLURM batch execution, and qualitative analysis of judge failures were conceived, verified, and debugged by the authors. All 55 automated unit tests and reproduction scripts were validated independently.
+
+\end{document}
