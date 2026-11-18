@@ -12,7 +12,7 @@ from agent.config import available_cpu_count, resolve_piper_model_path
 from agent.tts import load_piper_voice
 from voice_kit.audio import SAMPLE_RATE_HZ, write_wav
 
-# 32 turns across 10 multi-turn dialogues covering all 3 task families + failure cases.
+# 52 turns across 15 multi-turn dialogues: original 32 + Gwangyeop 20.
 TEST_DIALOGUES: list[tuple[str, list[tuple[str, str]]]] = [
     (
         "dlg01_timer",
@@ -94,6 +94,52 @@ TEST_DIALOGUES: list[tuple[str, list[tuple[str, str]]]] = [
             ("booking.change_cap", "Actually make it three people instead."),
             ("booking.pick_day", "Tuesday at eleven in the morning works."),
             ("booking.confirm", "Yes, book it for Jordan."),
+        ],
+    ),
+    # Gwangyeop: 5 additional dialogues, 20 utterances.
+    (
+        "gwang01_timer",
+        [
+            ("timer.set", "Set a twelve minute timer for the rice."),
+            ("timer.extend", "Add three more minutes to the rice timer."),
+            ("timer.remaining", "How much time is left on it?"),
+            ("timer.cancel", "Cancel the rice timer."),
+        ],
+    ),
+    (
+        "gwang02_timers",
+        [
+            ("timer.set", "Start an eight minute timer for the vegetables."),
+            ("timer.set_second", "Also start a twenty minute timer for the chicken."),
+            ("timer.list", "What timers are running right now?"),
+            ("timer.cancel", "Cancel only the vegetable timer."),
+        ],
+    ),
+    (
+        "gwang03_reminder",
+        [
+            ("reminder.missing_time", "Remind me to call the dentist."),
+            ("reminder.provide_time", "At nine tomorrow morning."),
+            ("reminder.list", "What reminders do I have?"),
+            ("reminder.cancel", "Cancel the reminder to call the dentist."),
+        ],
+    ),
+    (
+        "gwang04_lookup",
+        [
+            ("lookup.location", "Where is the quiet lounge?"),
+            ("lookup.policy", "Are phone calls allowed there?"),
+            ("lookup.laptop_loan", "How long can I borrow a laptop, and what is the late fee?"),
+            ("lookup.unknown_yoga", "Does the center offer yoga classes?"),
+        ],
+    ),
+    (
+        "gwang05_booking",
+        [
+            ("booking.start", "I need a room for six people with a whiteboard on Monday at one in the afternoon."),
+            ("booking.change_capacity", "Actually, we need space for eight people instead."),
+            ("booking.change_day", "Tuesday at one in the afternoon would work."),
+            ("booking.confirm", "Yes, please book it under the name Lee."),
         ],
     ),
 ]
