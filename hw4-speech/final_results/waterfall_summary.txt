@@ -1,0 +1,9 @@
+Turns counted: 40 of 40
+
+| Stage | p50 (ms) | p95 (ms) |
+|---|---|---|
+| **TTFA, all turns** | 317.9 | 464.2 |
+| ASR: `asr_final` minus `end_of_user_speech` | 33.3 | 43.6 |
+| LLM start: `llm_first_token` minus `asr_final` | 175.9 | 249.8 |
+| Speech start: `tts_first_audio` minus `llm_first_token` | 115.3 | 192.4 |
+| Not on TTFA path: `llm_complete` minus `llm_first_token` | 45.7 | 133.0 |

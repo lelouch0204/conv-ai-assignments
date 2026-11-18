@@ -1,0 +1,80 @@
+partner1: 20 utterances, 144 reference words
+  pooled word error rate 0.0486   mean over utterances 0.0366
+  p1_dlg03__turn02.wav: 0.182 (2 errors in 11 words)
+    said : when is the makerspace open and what floor is it on
+    heard: when is the maker space open and what floor is it on
+  p1_dlg06__turn01.wav: 0.182 (2 errors in 11 words)
+    said : can i get a room for fifteen people with a whiteboard
+    heard: when i did a room for fifteen people with a whiteboard
+  p1_dlg05__turn01.wav: 0.143 (1 errors in 7 words)
+    said : i need a room on thursday afternoon
+    heard: i need a room one thursday afternoon
+  p1_dlg01__turn03.wav: 0.125 (1 errors in 8 words)
+    said : how much time is left on the timer
+    heard: how much time is left on the time
+  p1_dlg03__turn01.wav: 0.100 (1 errors in 10 words)
+    said : what time does the corner cup cafe close on saturdays
+    heard: what time does the corner cup cafe close on saturday
+  p1_dlg01__turn01.wav: 0.000 (0 errors in 8 words)
+  p1_dlg01__turn02.wav: 0.000 (0 errors in 5 words)
+  p1_dlg01__turn04.wav: 0.000 (0 errors in 3 words)
+  p1_dlg02__turn01.wav: 0.000 (0 errors in 6 words)
+  p1_dlg02__turn02.wav: 0.000 (0 errors in 4 words)
+  p1_dlg02__turn03.wav: 0.000 (0 errors in 5 words)
+  p1_dlg03__turn03.wav: 0.000 (0 errors in 9 words)
+  p1_dlg04__turn01.wav: 0.000 (0 errors in 10 words)
+  p1_dlg04__turn02.wav: 0.000 (0 errors in 13 words)
+  p1_dlg04__turn03.wav: 0.000 (0 errors in 6 words)
+  p1_dlg05__turn02.wav: 0.000 (0 errors in 2 words)
+  p1_dlg05__turn03.wav: 0.000 (0 errors in 4 words)
+  p1_dlg05__turn04.wav: 0.000 (0 errors in 7 words)
+  p1_dlg06__turn02.wav: 0.000 (0 errors in 10 words)
+  p1_dlg06__turn03.wav: 0.000 (0 errors in 5 words)
+partner2: 20 utterances, 147 reference words
+  pooled word error rate 0.1769   mean over utterances 0.1819
+  gwang04_lookup__turn02.wav: 0.600 (3 errors in 5 words)
+    said : are phone calls allowed there
+    heard: all punkers allowed there
+  gwang03_reminder__turn04.wav: 0.429 (3 errors in 7 words)
+    said : cancel the reminder to call the dentist
+    heard: cancer the reminder to cold dentist
+  gwang02_timers__turn04.wav: 0.400 (2 errors in 5 words)
+    said : cancel only the vegetable timer
+    heard: cancel only the best topper timer
+  gwang01_timer__turn01.wav: 0.375 (3 errors in 8 words)
+    said : set a twelve minute timer for the rice
+    heard: set a too many timer for the lights
+  gwang04_lookup__turn04.wav: 0.333 (2 errors in 6 words)
+    said : does the center offer yoga classes
+    heard: does the center opera yoga class
+  gwang01_timer__turn02.wav: 0.250 (2 errors in 8 words)
+    said : add three more minutes to the rice timer
+    heard: add three more minutes to the lifetimer
+  gwang01_timer__turn04.wav: 0.250 (1 errors in 4 words)
+    said : cancel the rice timer
+    heard: cancel the live timer
+  gwang03_reminder__turn02.wav: 0.250 (1 errors in 4 words)
+    said : at nine tomorrow morning
+    heard: and nine tomorrow morning
+  gwang05_booking__turn01.wav: 0.235 (4 errors in 17 words)
+    said : i need a room for six people with a whiteboard on monday at one in the afternoon
+    heard: i need a loom for six people with a whitebird on one day at one in the afternoon
+  gwang04_lookup__turn03.wav: 0.154 (2 errors in 13 words)
+    said : how long can i borrow a laptop and what is the late fee
+    heard: how long can i borrow the laptop and what is the late peak
+  gwang02_timers__turn01.wav: 0.125 (1 errors in 8 words)
+    said : start an eight minute timer for the vegetables
+    heard: start on eight minute timer for the vegetables
+  gwang05_booking__turn04.wav: 0.125 (1 errors in 8 words)
+    said : yes please book it under the name lee
+    heard: yes please book it under the name li
+  gwang02_timers__turn02.wav: 0.111 (1 errors in 9 words)
+    said : also start a twenty minute timer for the chicken
+    heard: also start a ten minute timer for the chicken
+  gwang01_timer__turn03.wav: 0.000 (0 errors in 7 words)
+  gwang02_timers__turn03.wav: 0.000 (0 errors in 6 words)
+  gwang03_reminder__turn01.wav: 0.000 (0 errors in 6 words)
+  gwang03_reminder__turn03.wav: 0.000 (0 errors in 5 words)
+  gwang04_lookup__turn01.wav: 0.000 (0 errors in 5 words)
+  gwang05_booking__turn02.wav: 0.000 (0 errors in 8 words)
+  gwang05_booking__turn03.wav: 0.000 (0 errors in 8 words)

@@ -1,0 +1,343 @@
+{
+  "speakers": {
+    "partner1": {
+      "utterances": [
+        {
+          "recording": "p1_dlg01__turn01.wav",
+          "reference": "start a ten minute timer for the tea",
+          "transcript": "start a ten minute timer for the tea",
+          "errors": 0,
+          "reference_words": 8,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg01__turn02.wav",
+          "reference": "actually make it fifteen minutes",
+          "transcript": "actually make it fifteen minutes",
+          "errors": 0,
+          "reference_words": 5,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg01__turn03.wav",
+          "reference": "how much time is left on the timer",
+          "transcript": "how much time is left on the time",
+          "errors": 1,
+          "reference_words": 8,
+          "word_error_rate": 0.125
+        },
+        {
+          "recording": "p1_dlg01__turn04.wav",
+          "reference": "cancel the timer",
+          "transcript": "cancel the timer",
+          "errors": 0,
+          "reference_words": 3,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg02__turn01.wav",
+          "reference": "remind me to water the plants",
+          "transcript": "remind me to water the plants",
+          "errors": 0,
+          "reference_words": 6,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg02__turn02.wav",
+          "reference": "six in the evening",
+          "transcript": "six in the evening",
+          "errors": 0,
+          "reference_words": 4,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg02__turn03.wav",
+          "reference": "what reminders do i have",
+          "transcript": "what reminders do i have",
+          "errors": 0,
+          "reference_words": 5,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg03__turn01.wav",
+          "reference": "what time does the corner cup cafe close on saturdays",
+          "transcript": "what time does the corner cup cafe close on saturday",
+          "errors": 1,
+          "reference_words": 10,
+          "word_error_rate": 0.1
+        },
+        {
+          "recording": "p1_dlg03__turn02.wav",
+          "reference": "when is the makerspace open and what floor is it on",
+          "transcript": "when is the maker space open and what floor is it on",
+          "errors": 2,
+          "reference_words": 11,
+          "word_error_rate": 0.18181818181818182
+        },
+        {
+          "recording": "p1_dlg03__turn03.wav",
+          "reference": "is there a swimming pool at the community center",
+          "transcript": "is there a swimming pool at the community center",
+          "errors": 0,
+          "reference_words": 9,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg04__turn01.wav",
+          "reference": "where can i print and how much does it cost",
+          "transcript": "where can i print and how much does it cost",
+          "errors": 0,
+          "reference_words": 10,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg04__turn02.wav",
+          "reference": "how long can i borrow a laptop and what is the late fee",
+          "transcript": "how long can i borrow a laptop and what is the late fee",
+          "errors": 0,
+          "reference_words": 13,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg04__turn03.wav",
+          "reference": "how much does underground parking cost",
+          "transcript": "how much does underground parking cost",
+          "errors": 0,
+          "reference_words": 6,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg05__turn01.wav",
+          "reference": "i need a room on thursday afternoon",
+          "transcript": "i need a room one thursday afternoon",
+          "errors": 1,
+          "reference_words": 7,
+          "word_error_rate": 0.14285714285714285
+        },
+        {
+          "recording": "p1_dlg05__turn02.wav",
+          "reference": "five people",
+          "transcript": "five people",
+          "errors": 0,
+          "reference_words": 2,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg05__turn03.wav",
+          "reference": "we need a projector",
+          "transcript": "we need a projector",
+          "errors": 0,
+          "reference_words": 4,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg05__turn04.wav",
+          "reference": "yes book it under the name sam",
+          "transcript": "yes book it under the name sam",
+          "errors": 0,
+          "reference_words": 7,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg06__turn01.wav",
+          "reference": "can i get a room for fifteen people with a whiteboard",
+          "transcript": "when i did a room for fifteen people with a whiteboard",
+          "errors": 2,
+          "reference_words": 11,
+          "word_error_rate": 0.18181818181818182
+        },
+        {
+          "recording": "p1_dlg06__turn02.wav",
+          "reference": "maple hall is fine wednesday at two in the afternoon",
+          "transcript": "maple hall is fine wednesday at two in the afternoon",
+          "errors": 0,
+          "reference_words": 10,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "p1_dlg06__turn03.wav",
+          "reference": "yes under the name alex",
+          "transcript": "yes under the name alex",
+          "errors": 0,
+          "reference_words": 5,
+          "word_error_rate": 0.0
+        }
+      ],
+      "errors": 7,
+      "reference_words": 144,
+      "utterance_count": 20,
+      "pooled_word_error_rate": 0.04861111111111111,
+      "mean_utterance_word_error_rate": 0.03657467532467533
+    },
+    "partner2": {
+      "utterances": [
+        {
+          "recording": "gwang01_timer__turn01.wav",
+          "reference": "set a twelve minute timer for the rice",
+          "transcript": "set a too many timer for the lights",
+          "errors": 3,
+          "reference_words": 8,
+          "word_error_rate": 0.375
+        },
+        {
+          "recording": "gwang01_timer__turn02.wav",
+          "reference": "add three more minutes to the rice timer",
+          "transcript": "add three more minutes to the lifetimer",
+          "errors": 2,
+          "reference_words": 8,
+          "word_error_rate": 0.25
+        },
+        {
+          "recording": "gwang01_timer__turn03.wav",
+          "reference": "how much time is left on it",
+          "transcript": "how much time is left on it",
+          "errors": 0,
+          "reference_words": 7,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "gwang01_timer__turn04.wav",
+          "reference": "cancel the rice timer",
+          "transcript": "cancel the live timer",
+          "errors": 1,
+          "reference_words": 4,
+          "word_error_rate": 0.25
+        },
+        {
+          "recording": "gwang02_timers__turn01.wav",
+          "reference": "start an eight minute timer for the vegetables",
+          "transcript": "start on eight minute timer for the vegetables",
+          "errors": 1,
+          "reference_words": 8,
+          "word_error_rate": 0.125
+        },
+        {
+          "recording": "gwang02_timers__turn02.wav",
+          "reference": "also start a twenty minute timer for the chicken",
+          "transcript": "also start a ten minute timer for the chicken",
+          "errors": 1,
+          "reference_words": 9,
+          "word_error_rate": 0.1111111111111111
+        },
+        {
+          "recording": "gwang02_timers__turn03.wav",
+          "reference": "what timers are running right now",
+          "transcript": "what timers are running right now",
+          "errors": 0,
+          "reference_words": 6,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "gwang02_timers__turn04.wav",
+          "reference": "cancel only the vegetable timer",
+          "transcript": "cancel only the best topper timer",
+          "errors": 2,
+          "reference_words": 5,
+          "word_error_rate": 0.4
+        },
+        {
+          "recording": "gwang03_reminder__turn01.wav",
+          "reference": "remind me to call the dentist",
+          "transcript": "remind me to call the dentist",
+          "errors": 0,
+          "reference_words": 6,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "gwang03_reminder__turn02.wav",
+          "reference": "at nine tomorrow morning",
+          "transcript": "and nine tomorrow morning",
+          "errors": 1,
+          "reference_words": 4,
+          "word_error_rate": 0.25
+        },
+        {
+          "recording": "gwang03_reminder__turn03.wav",
+          "reference": "what reminders do i have",
+          "transcript": "what reminders do i have",
+          "errors": 0,
+          "reference_words": 5,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "gwang03_reminder__turn04.wav",
+          "reference": "cancel the reminder to call the dentist",
+          "transcript": "cancer the reminder to cold dentist",
+          "errors": 3,
+          "reference_words": 7,
+          "word_error_rate": 0.42857142857142855
+        },
+        {
+          "recording": "gwang04_lookup__turn01.wav",
+          "reference": "where is the quiet lounge",
+          "transcript": "where is the quiet lounge",
+          "errors": 0,
+          "reference_words": 5,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "gwang04_lookup__turn02.wav",
+          "reference": "are phone calls allowed there",
+          "transcript": "all punkers allowed there",
+          "errors": 3,
+          "reference_words": 5,
+          "word_error_rate": 0.6
+        },
+        {
+          "recording": "gwang04_lookup__turn03.wav",
+          "reference": "how long can i borrow a laptop and what is the late fee",
+          "transcript": "how long can i borrow the laptop and what is the late peak",
+          "errors": 2,
+          "reference_words": 13,
+          "word_error_rate": 0.15384615384615385
+        },
+        {
+          "recording": "gwang04_lookup__turn04.wav",
+          "reference": "does the center offer yoga classes",
+          "transcript": "does the center opera yoga class",
+          "errors": 2,
+          "reference_words": 6,
+          "word_error_rate": 0.3333333333333333
+        },
+        {
+          "recording": "gwang05_booking__turn01.wav",
+          "reference": "i need a room for six people with a whiteboard on monday at one in the afternoon",
+          "transcript": "i need a loom for six people with a whitebird on one day at one in the afternoon",
+          "errors": 4,
+          "reference_words": 17,
+          "word_error_rate": 0.23529411764705882
+        },
+        {
+          "recording": "gwang05_booking__turn02.wav",
+          "reference": "actually we need space for eight people instead",
+          "transcript": "actually we need space for eight people instead",
+          "errors": 0,
+          "reference_words": 8,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "gwang05_booking__turn03.wav",
+          "reference": "tuesday at one in the afternoon would work",
+          "transcript": "tuesday at one in the afternoon would work",
+          "errors": 0,
+          "reference_words": 8,
+          "word_error_rate": 0.0
+        },
+        {
+          "recording": "gwang05_booking__turn04.wav",
+          "reference": "yes please book it under the name lee",
+          "transcript": "yes please book it under the name li",
+          "errors": 1,
+          "reference_words": 8,
+          "word_error_rate": 0.125
+        }
+      ],
+      "errors": 26,
+      "reference_words": 147,
+      "utterance_count": 20,
+      "pooled_word_error_rate": 0.17687074829931973,
+      "mean_utterance_word_error_rate": 0.18185780722545428
+    }
+  },
+  "not_in_trace": []
+}
