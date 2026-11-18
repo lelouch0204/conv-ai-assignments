@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DEFAULT_HF_CACHE = Path("/storage/ice1/0/4/lheck6/CS6604_ECE6256/hf_cache")
-DEFAULT_LLM_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
+DEFAULT_LLM_MODEL = "openai/gpt-oss-20b"
 DEFAULT_ASR_MODEL = "Systran/faster-whisper-small.en"
 DEFAULT_PIPER_VOICE_REL = (
     "hub/models--rhasspy--piper-voices/snapshots/*/en/en_US/lessac/medium/"
@@ -69,7 +69,7 @@ class AgentConfig:
     asr_compute_type: str = "float16"
     tts_model_path: Path | None = None
     kb_path: Path = Path("toy_kb/knowledge_base.json")
-    agent_mode: str = "inline_state"
+    agent_mode: str = "tool_calling"
     cpu_count: int = 0
     tts_threads: int = 0
     seed: int = 42
@@ -78,7 +78,7 @@ class AgentConfig:
     max_history_turns: int = 8
     reset_per_turn: bool = False
     dialogue_prefix_delimiter: str = "__"
-    reasoning_effort: str | None = None
+    reasoning_effort: str | None = "low"
 
     def __post_init__(self) -> None:
         if self.cpu_count <= 0:

@@ -25,9 +25,9 @@ set -euo pipefail
 # ---- Your settings ---------------------------------------------------------------------------
 SCRATCH_DIR="${SCRATCH_DIR:-$HOME/scratch}"
 IMAGE="${IMAGE:-$SCRATCH_DIR/agent.sif}"
-LLM_MODEL="${LLM_MODEL:-meta-llama/Llama-3.1-8B-Instruct}"
-AGENT_MODE="${AGENT_MODE:-inline_state}"
-REASONING_EFFORT="${REASONING_EFFORT:-}"
+LLM_MODEL="${LLM_MODEL:-openai/gpt-oss-20b}"
+AGENT_MODE="${AGENT_MODE:-tool_calling}"
+REASONING_EFFORT="${REASONING_EFFORT:-low}"
 RECORDINGS_DIR="${RECORDINGS_DIR:-my_recordings}"
 OUTPUT_DIR="${OUTPUT_DIR:-run_output/${SLURM_JOB_ID}}"
 # ----------------------------------------------------------------------------------------------

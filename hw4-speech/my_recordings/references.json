@@ -20,5 +20,27 @@
     "p1_dlg06__turn01.wav": "can I get a room for fifteen people with a whiteboard",
     "p1_dlg06__turn02.wav": "Maple Hall is fine Wednesday at two in the afternoon",
     "p1_dlg06__turn03.wav": "yes under the name Alex"
+  },
+  "partner2": {
+    "gwang01_timer__turn01.wav": "Set a twelve minute timer for the rice.",
+    "gwang01_timer__turn02.wav": "Add three more minutes to the rice timer.",
+    "gwang01_timer__turn03.wav": "How much time is left on it?",
+    "gwang01_timer__turn04.wav": "Cancel the rice timer.",
+    "gwang02_timers__turn01.wav": "Start an eight minute timer for the vegetables.",
+    "gwang02_timers__turn02.wav": "Also start a twenty minute timer for the chicken.",
+    "gwang02_timers__turn03.wav": "What timers are running right now?",
+    "gwang02_timers__turn04.wav": "Cancel only the vegetable timer.",
+    "gwang03_reminder__turn01.wav": "Remind me to call the dentist.",
+    "gwang03_reminder__turn02.wav": "At nine tomorrow morning.",
+    "gwang03_reminder__turn03.wav": "What reminders do I have?",
+    "gwang03_reminder__turn04.wav": "Cancel the reminder to call the dentist.",
+    "gwang04_lookup__turn01.wav": "Where is the quiet lounge?",
+    "gwang04_lookup__turn02.wav": "Are phone calls allowed there?",
+    "gwang04_lookup__turn03.wav": "How long can I borrow a laptop, and what is the late fee?",
+    "gwang04_lookup__turn04.wav": "Does the center offer yoga classes?",
+    "gwang05_booking__turn01.wav": "I need a room for six people with a whiteboard on Monday at one in the afternoon.",
+    "gwang05_booking__turn02.wav": "Actually, we need space for eight people instead.",
+    "gwang05_booking__turn03.wav": "Tuesday at one in the afternoon would work.",
+    "gwang05_booking__turn04.wav": "Yes, please book it under the name Lee."
   }
 }

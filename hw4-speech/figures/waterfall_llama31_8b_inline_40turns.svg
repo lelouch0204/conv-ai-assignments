@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380" style="background:#ffffff;font-family:Inter,Arial,sans-serif;">
+<defs>
+  <pattern id="hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" fill="#7F8C8D" fill-opacity="0.35"/>
+    <line x1="0" y1="0" x2="0" y2="8" stroke="#7F8C8D" stroke-width="2.5"/>
+  </pattern>
+</defs>
+<text x="305" y="28" font-size="17" font-weight="700" fill="#111827">Llama-3.1-8B-Instruct (inline_state, 40 Human-Voice Turns)</text>
+<text x="305" y="49" font-size="12" fill="#4B5563">Turns counted: 40 of 40  |  p50 TTFA: 198.7 ms  |  p95 TTFA: 316.1 ms</text>
+<line x1="305.0" y1="68" x2="305.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="305.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">0</text>
+<line x1="387.5" y1="68" x2="387.5" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="387.5" y="344" text-anchor="middle" font-size="11" fill="#6B7280">50</text>
+<line x1="470.0" y1="68" x2="470.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="470.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">100</text>
+<line x1="552.5" y1="68" x2="552.5" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="552.5" y="344" text-anchor="middle" font-size="11" fill="#6B7280">150</text>
+<line x1="635.0" y1="68" x2="635.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="635.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">200</text>
+<line x1="717.5" y1="68" x2="717.5" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="717.5" y="344" text-anchor="middle" font-size="11" fill="#6B7280">250</text>
+<line x1="800.0" y1="68" x2="800.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="800.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">300</text>
+<line x1="632.9" y1="68" x2="632.9" y2="324" stroke="#2C3E50" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="293" y="99.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">ASR (end_of_speech -&gt; asr_final)</text>
+<rect x="305.0" y="74" width="53.0" height="42" rx="4" fill="#0072B2"/>
+<text x="366.0" y="99.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">32.1 ms (16%)</text>
+<text x="293" y="151.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">LLM start (asr_final -&gt; llm_first_token)</text>
+<rect x="358.0" y="126" width="30.9" height="42" rx="4" fill="#E69F00"/>
+<text x="396.9" y="151.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">18.7 ms (9%)</text>
+<text x="293" y="203.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">Speech start (llm_first_token -&gt; tts_first_audio)</text>
+<rect x="388.9" y="178" width="236.5" height="42" rx="4" fill="#009E73"/>
+<text x="507.2" y="203.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">143.3 ms (72%)</text>
+<text x="293" y="255.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">LLM remaining (overlapped, off TTFA path)</text>
+<rect x="388.9" y="230" width="274.9" height="42" rx="4" fill="url(#hatch)" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="671.9" y="255.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">166.6 ms (off path)</text>
+<line x1="305" y1="277.0" x2="800" y2="277.0" stroke="#D1D5DB" stroke-width="1"/>
+<text x="293" y="307.0" text-anchor="end" font-size="12" font-weight="700" fill="#1F2937">TTFA (p50, end_of_speech -&gt; tts_first_audio)</text>
+<rect x="305.0" y="282" width="327.9" height="42" rx="4" fill="#2C3E50"/>
+<text x="469.0" y="307.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">198.7 ms</text>
+<line x1="305" y1="324" x2="800" y2="324" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="552.5" y="368" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Time from end_of_user_speech (ms)</text>
+</svg>

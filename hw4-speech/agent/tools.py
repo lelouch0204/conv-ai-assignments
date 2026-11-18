@@ -178,6 +178,19 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "cancel_reminder",
+            "description": "Cancel and remove a saved reminder.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "task": {"type": "string", "description": "Reminder task to cancel"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "list_reminders",
             "description": "List all saved reminders.",
             "parameters": {"type": "object", "properties": {}},
@@ -305,6 +318,12 @@ class ToolExecutor:
                 str(args["task"]), str(args["time_of_day"])
             )
             return {"status": "ok", "task": entry.task, "time_of_day": entry.time_of_day}
+
+        if name == "cancel_reminder":
+            entry = self.state.cancel_reminder(args.get("task"))
+            if entry is None:
+                return {"status": "not_found"}
+            return {"status": "ok", "cancelled": entry.task}
 
         if name == "list_reminders":
             return {

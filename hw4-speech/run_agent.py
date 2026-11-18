@@ -68,8 +68,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--agent-mode",
         choices=("inline_state", "tool_calling"),
-        default="inline_state",
-        help="State/KB handling mode: inline_state (low latency) or tool_calling.",
+        default="tool_calling",
+        help="State/KB handling mode: tool_calling (default) or inline_state.",
     )
     parser.add_argument(
         "--cpu-count",
@@ -92,7 +92,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--reasoning-effort",
         type=str,
-        default=None,
+        default="low",
         help="Optional reasoning_effort for reasoning models (e.g. low).",
     )
     parser.add_argument(
