@@ -221,7 +221,14 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "room_id": {"type": "string"},
+                    "room_id": {
+                        "type": "string",
+                        "enum": ["birch", "cedar", "elm", "fir", "pine", "maple", "oak"],
+                        "description": (
+                            "Room ID: birch (Birch Room), cedar (Cedar Room), elm (Elm Room), "
+                            "fir (Fir Studio), pine (Pine Room), maple (Maple Hall), oak (Oak Nook)."
+                        ),
+                    },
                     "day": {"type": "string"},
                     "hour": {"type": "string"},
                     "guest_name": {"type": "string"},
@@ -327,16 +334,21 @@ class ToolExecutor:
             )
 
         if name == "book_room":
-            room_id = str(args["room_id"]).strip().lower()
+            room_query = str(args["room_id"]).strip().lower()
             day = str(args["day"]).strip().lower()
             hour = normalize_hour(str(args["hour"])) or str(args["hour"]).strip()
             guest_name = str(args["guest_name"]).strip()
             room = next(
-                (r for r in self.kb.get("rooms", []) if r["id"].lower() == room_id),
+                (
+                    r
+                    for r in self.kb.get("rooms", [])
+                    if r["id"].lower() == room_query or r["name"].lower() == room_query
+                ),
                 None,
             )
             if room is None:
-                return {"status": "error", "error": f"Unknown room {room_id!r}"}
+                return {"status": "error", "error": f"Unknown room {room_query!r}"}
+            room_id = room["id"].lower()
             free_hours = room.get("free_hour_starts", {}).get(day, [])
             if hour not in free_hours or self.state.is_slot_booked(room_id, day, hour):
                 return {

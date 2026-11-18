@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380" style="background:#ffffff;font-family:Inter,Arial,sans-serif;">
+<defs>
+  <pattern id="hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" fill="#7F8C8D" fill-opacity="0.35"/>
+    <line x1="0" y1="0" x2="0" y2="8" stroke="#7F8C8D" stroke-width="2.5"/>
+  </pattern>
+</defs>
+<text x="305" y="28" font-size="17" font-weight="700" fill="#111827">Llama-3.1-8B (inline_state) Latency Waterfall</text>
+<text x="305" y="49" font-size="12" fill="#4B5563">Turns counted: 32 of 32  |  p50 TTFA: 264.3 ms  |  p95 TTFA: 438.5 ms</text>
+<line x1="305.0" y1="68" x2="305.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="305.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">0</text>
+<line x1="375.7" y1="68" x2="375.7" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="375.7" y="344" text-anchor="middle" font-size="11" fill="#6B7280">50</text>
+<line x1="446.4" y1="68" x2="446.4" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="446.4" y="344" text-anchor="middle" font-size="11" fill="#6B7280">100</text>
+<line x1="517.1" y1="68" x2="517.1" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="517.1" y="344" text-anchor="middle" font-size="11" fill="#6B7280">150</text>
+<line x1="587.9" y1="68" x2="587.9" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="587.9" y="344" text-anchor="middle" font-size="11" fill="#6B7280">200</text>
+<line x1="658.6" y1="68" x2="658.6" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="658.6" y="344" text-anchor="middle" font-size="11" fill="#6B7280">250</text>
+<line x1="729.3" y1="68" x2="729.3" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="729.3" y="344" text-anchor="middle" font-size="11" fill="#6B7280">300</text>
+<line x1="800.0" y1="68" x2="800.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="800.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">350</text>
+<line x1="678.8" y1="68" x2="678.8" y2="324" stroke="#2C3E50" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="293" y="99.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">ASR (end_of_speech -&gt; asr_final)</text>
+<rect x="305.0" y="74" width="60.1" height="42" rx="4" fill="#0072B2"/>
+<text x="373.1" y="99.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">42.5 ms (16%)</text>
+<text x="293" y="151.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">LLM start (asr_final -&gt; llm_first_token)</text>
+<rect x="365.1" y="126" width="37.0" height="42" rx="4" fill="#E69F00"/>
+<text x="410.1" y="151.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">26.2 ms (10%)</text>
+<text x="293" y="203.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">Speech start (llm_first_token -&gt; tts_first_audio)</text>
+<rect x="402.1" y="178" width="261.9" height="42" rx="4" fill="#009E73"/>
+<text x="533.1" y="203.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">185.2 ms (70%)</text>
+<text x="293" y="255.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">LLM remaining (overlapped, off TTFA path)</text>
+<rect x="402.1" y="230" width="242.5" height="42" rx="4" fill="url(#hatch)" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="652.6" y="255.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">171.5 ms (off path)</text>
+<line x1="305" y1="277.0" x2="800" y2="277.0" stroke="#D1D5DB" stroke-width="1"/>
+<text x="293" y="307.0" text-anchor="end" font-size="12" font-weight="700" fill="#1F2937">TTFA (p50, end_of_speech -&gt; tts_first_audio)</text>
+<rect x="305.0" y="282" width="373.8" height="42" rx="4" fill="#2C3E50"/>
+<text x="491.9" y="307.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">264.3 ms</text>
+<line x1="305" y1="324" x2="800" y2="324" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="552.5" y="368" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Time from end_of_user_speech (ms)</text>
+</svg>

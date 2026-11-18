@@ -222,6 +222,7 @@ class LLMClient:
 
             tool_calls_acc: dict[int, dict[str, Any]] = {}
             finish_reason: str | None = None
+            round_parts: list[str] = []
 
             for choice in self._iter_sse_deltas(payload):
                 finish_reason = choice.get("finish_reason") or finish_reason
@@ -254,12 +255,19 @@ class LLMClient:
                     if not first_token_seen:
                         first_token_seen = True
                         on_first_token(now_nanoseconds())
+                    round_parts.append(content)
                     spoken_parts.append(content)
                     on_spoken_delta(content)
 
             if tool_calls_acc and tool_executor is not None and finish_reason == "tool_calls":
                 ordered_calls = [tool_calls_acc[k] for k in sorted(tool_calls_acc)]
-                convo.append({"role": "assistant", "content": None, "tool_calls": ordered_calls})
+                convo.append(
+                    {
+                        "role": "assistant",
+                        "content": "".join(round_parts) or None,
+                        "tool_calls": ordered_calls,
+                    }
+                )
                 for call in ordered_calls:
                     fn_name = call["function"]["name"]
                     raw_args = call["function"]["arguments"] or "{}"

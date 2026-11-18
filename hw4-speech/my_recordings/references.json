@@ -1,0 +1,24 @@
+{
+  "partner1": {
+    "p1_dlg01__turn01.wav": "start a ten minute timer for the tea",
+    "p1_dlg01__turn02.wav": "actually make it fifteen minutes",
+    "p1_dlg01__turn03.wav": "how much time is left on the timer",
+    "p1_dlg01__turn04.wav": "cancel the tea timer",
+    "p1_dlg02__turn01.wav": "remind me to water the plants",
+    "p1_dlg02__turn02.wav": "six in the evening",
+    "p1_dlg02__turn03.wav": "what reminders do I have",
+    "p1_dlg03__turn01.wav": "what time does the Corner Cup cafe close on Saturdays",
+    "p1_dlg03__turn02.wav": "when is the makerspace open and what floor is it on",
+    "p1_dlg03__turn03.wav": "is there a swimming pool at the community center",
+    "p1_dlg04__turn01.wav": "where can I print and how much does it cost",
+    "p1_dlg04__turn02.wav": "how long can I borrow a laptop and what is the late fee",
+    "p1_dlg04__turn03.wav": "how much does underground parking cost",
+    "p1_dlg05__turn01.wav": "I need a room on Thursday afternoon",
+    "p1_dlg05__turn02.wav": "five people",
+    "p1_dlg05__turn03.wav": "we need a projector",
+    "p1_dlg05__turn04.wav": "yes book it under the name Sam",
+    "p1_dlg06__turn01.wav": "can I get a room for fifteen people with a whiteboard",
+    "p1_dlg06__turn02.wav": "Maple Hall is fine Wednesday at two in the afternoon",
+    "p1_dlg06__turn03.wav": "yes under the name Alex"
+  }
+}

@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 *.pyo
+*.m4a
 a4-agent-*.out
 vllm-*.log
 run_output/
