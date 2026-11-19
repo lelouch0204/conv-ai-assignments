@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="296" viewBox="0 0 900 296" style="background:#ffffff;font-family:Inter,Arial,sans-serif;">
-<text x="260" y="28" font-size="17" font-weight="700" fill="#111827">40 Human-Voice Turns: Model &amp; Mode Comparison</text>
+<text x="24" y="28" font-size="17" font-weight="700" fill="#111827">40-Turn Latency Comparison</text>
 <rect x="260" y="44" width="12" height="12" rx="2" fill="#0072B2"/>
 <text x="278" y="54" font-size="11.5" fill="#374151">ASR</text>
 <rect x="370" y="44" width="12" height="12" rx="2" fill="#E69F00"/>

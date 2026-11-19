@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Assignment 4 — Voice Agent Demo</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --user: #0284c7;
+    --agent: #059669;
+    --accent: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Inter, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 28px;
+    background: #0b1120;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  .controls { display: flex; gap: 10px; align-items: center; }
+  button {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  button.primary { background: var(--user); border-color: var(--user); }
+  button:hover { opacity: 0.9; }
+  .slide-ind { font-size: 13px; color: var(--muted); margin-left: 8px; }
+  main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 48px;
+  }
+  .slide { display: none; width: 100%; max-width: 980px; }
+  .slide.active { display: block; }
+  .title-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 44px;
+    text-align: center;
+  }
+  .title-box h2 { font-size: 32px; margin-bottom: 12px; }
+  .title-box p { color: var(--muted); font-size: 16px; margin-bottom: 24px; }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .metric {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .metric .val { font-size: 24px; font-weight: 700; color: #38bdf8; }
+  .metric .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .task-header h2 { font-size: 22px; }
+  .badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #1e293b;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .chat { display: flex; flex-direction: column; gap: 10px; }
+  .bubble {
+    padding: 11px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    opacity: 0.45;
+    transition: all 0.2s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .bubble.user { border-left: 4px solid var(--user); }
+  .bubble.agent { border-left: 4px solid var(--agent); }
+  .bubble.spoken { opacity: 0.85; }
+  .bubble.speaking {
+    opacity: 1;
+    transform: scale(1.01);
+    box-shadow: 0 0 0 2px var(--accent);
+    background: #263449;
+  }
+  .speaker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .user .speaker { color: #38bdf8; }
+  .agent .speaker { color: #34d399; }
+  .ttfa { font-size: 12px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  audio { width: 100%; margin-top: 16px; }
+  .waterfall-wrap {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .waterfall-wrap img { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Assignment 4: Spoken Voice Agent &amp; Latency Waterfall</h1>
+  <div class="controls">
+    <button class="primary" onclick="startAutoPlay()">&#9654; Auto-Play Full Demo (~1m 45s)</button>
+    <button onclick="prevSlide()">&#8592; Prev</button>
+    <button onclick="nextSlide()">Next &#8594;</button>
+    <span class="slide-ind" id="slideInd">1 / 5</span>
+  </div>
+</header>
+<main>
+  <section class="slide active" id="slide0">
+    <div class="title-box">
+      <h2>Local Streaming Voice Assistant</h2>
+      <p>faster-whisper-small.en &rarr; openai/gpt-oss-20b (tool_calling, reasoning_effort=low) &rarr; Piper en_US-lessac-medium</p>
+      <div class="metrics-grid">
+        <div class="metric"><div class="val">317.9 ms</div><div class="lbl">p50 TTFA (40 human-voice turns)</div></div>
+        <div class="metric"><div class="val">464.2 ms</div><div class="lbl">p95 TTFA (40 human-voice turns)</div></div>
+        <div class="metric"><div class="val">3 / 3</div><div class="lbl">Task Families Covered</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="slide1">
+    <div class="task-header">
+      <h2>Task Family 1: Timers &amp; Reminders</h2>
+      <span class="badge">p1_dlg01 (4 turns)</span>
+    </div>
+    <div class="chat" id="chat1">
+      <div class="bubble user" data-start="0.00" data-end="4.54"><div><div class="speaker">User</div>Start a 10 minute timer for the tea.</div></div>
+      <div class="bubble agent" data-start="4.86" data-end="6.94"><div><div class="speaker">Agent</div>Timer set for tea: 10 minutes.</div><div class="ttfa">TTFA 292.8 ms</div></div>
+      <div class="bubble user" data-start="7.44" data-end="10.81"><div><div class="speaker">User</div>Actually, make it 15 minutes.</div></div>
+      <div class="bubble agent" data-start="11.13" data-end="13.84"><div><div class="speaker">Agent</div>Timer for tea extended to 15 minutes.</div><div class="ttfa">TTFA 283.1 ms</div></div>
+      <div class="bubble user" data-start="14.34" data-end="17.39"><div><div class="speaker">User</div>How much time is left on the timer?</div></div>
+      <div class="bubble agent" data-start="17.71" data-end="20.94"><div><div class="speaker">Agent</div>Tea timer: 14 minutes and 53 seconds remaining.</div><div class="ttfa">TTFA 283.2 ms</div></div>
+      <div class="bubble user" data-start="21.44" data-end="23.59"><div><div class="speaker">User</div>Cancel the timer.</div></div>
+      <div class="bubble agent" data-start="23.91" data-end="25.10"><div><div class="speaker">Agent</div>Tea timer cancelled.</div><div class="ttfa">TTFA 201.4 ms</div></div>
+    </div>
+    <audio id="audio1" controls src="01_timers_dialogue.wav"></audio>
+  </section>
+
+  <section class="slide" id="slide2">
+    <div class="task-header">
+      <h2>Task Family 2: Knowledge Base Lookup</h2>
+      <span class="badge">p1_dlg03 (3 turns)</span>
+    </div>
+    <div class="chat" id="chat2">
+      <div class="bubble user" data-start="0.00" data-end="5.72"><div><div class="speaker">User</div>What time does the Corner Cup Cafe close on Saturdays?</div></div>
+      <div class="bubble agent" data-start="6.04" data-end="9.80"><div><div class="speaker">Agent</div>The Corner Cup Cafe closes at 14:00 on Saturday.</div><div class="ttfa">TTFA 380.8 ms</div></div>
+      <div class="bubble user" data-start="10.30" data-end="15.06"><div><div class="speaker">User</div>When is the makerspace open and what floor is it on?</div></div>
+      <div class="bubble agent" data-start="15.38" data-end="21.26"><div><div class="speaker">Agent</div>The makerspace is open on weekdays from 12:00 to 20:00 and is on floor 3.</div><div class="ttfa">TTFA 464.2 ms</div></div>
+      <div class="bubble user" data-start="21.76" data-end="25.84"><div><div class="speaker">User</div>Is there a swimming pool at the community center?</div></div>
+      <div class="bubble agent" data-start="26.16" data-end="29.04"><div><div class="speaker">Agent</div>There is no swimming pool at the Hartwell Community Center.</div><div class="ttfa">TTFA 343.1 ms</div></div>
+    </div>
+    <audio id="audio2" controls src="02_lookup_dialogue.wav"></audio>
+  </section>
+
+  <section class="slide" id="slide3">
+    <div class="task-header">
+      <h2>Task Family 3: Two-Constraint Room Booking</h2>
+      <span class="badge">gwang05_booking (4 turns)</span>
+    </div>
+    <div class="chat" id="chat3">
+      <div class="bubble user" data-start="0.00" data-end="8.30"><div><div class="speaker">User</div>I need a room for 6 people with a whiteboard on Monday at 1 in the afternoon.</div></div>
+      <div class="bubble agent" data-start="8.62" data-end="10.58"><div><div class="speaker">Agent</div>Which day would you like to book the room?</div><div class="ttfa">TTFA 220.3 ms</div></div>
+      <div class="bubble user" data-start="11.08" data-end="15.11"><div><div class="speaker">User</div>Actually, we need space for 8 people instead.</div></div>
+      <div class="bubble agent" data-start="15.43" data-end="19.10"><div><div class="speaker">Agent</div>Which day would you like to book the room for 8 people with a whiteboard?</div><div class="ttfa">TTFA 269.8 ms</div></div>
+      <div class="bubble user" data-start="19.60" data-end="24.08"><div><div class="speaker">User</div>Tuesday at 1 in the afternoon would work.</div></div>
+      <div class="bubble agent" data-start="24.40" data-end="29.70"><div><div class="speaker">Agent</div>The Cedar Room on Tuesday at 1pm can hold 8 people and has a whiteboard. Shall I book it?</div><div class="ttfa">TTFA 465.0 ms</div></div>
+      <div class="bubble user" data-start="30.20" data-end="34.59"><div><div class="speaker">User</div>Yes, please book it under the name Lee.</div></div>
+      <div class="bubble agent" data-start="34.91" data-end="38.11"><div><div class="speaker">Agent</div>Booked Cedar Room on Tuesday at 1pm for Li.</div><div class="ttfa">TTFA 309.0 ms</div></div>
+    </div>
+    <audio id="audio3" controls src="03_booking_dialogue.wav"></audio>
+  </section>
+
+  <section class="slide" id="slide4">
+    <div class="task-header">
+      <h2>Latency Waterfall (40 Human-Voice Turns)</h2>
+      <span class="badge">PACE-ICE H100</span>
+    </div>
+    <div class="waterfall-wrap">
+      <img src="waterfall.svg" alt="Latency Waterfall"/>
+    </div>
+  </section>
+</main>
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+let current = 0;
+let autoPlaying = false;
+let titleTimer = null;
+
+function stopAllAudio() {
+  clearTimeout(titleTimer);
+  [1, 2, 3].forEach(i => {
+    const a = document.getElementById('audio' + i);
+    a.pause();
+    a.currentTime = 0;
+  });
+}
+
+function showSlide(idx) {
+  stopAllAudio();
+  slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+  current = idx;
+  document.getElementById('slideInd').textContent = `${idx + 1} / ${slides.length}`;
+}
+
+function nextSlide() { if (current < slides.length - 1) showSlide(current + 1); }
+function prevSlide() { autoPlaying = false; if (current > 0) showSlide(current - 1); }
+
+[1, 2, 3].forEach(i => {
+  const audio = document.getElementById('audio' + i);
+  const bubbles = Array.from(document.querySelectorAll(`#chat${i} .bubble`));
+  audio.addEventListener('timeupdate', () => {
+    const t = audio.currentTime;
+    bubbles.forEach(b => {
+      const s = parseFloat(b.dataset.start);
+      const e = parseFloat(b.dataset.end);
+      b.classList.toggle('speaking', t >= s && t <= e);
+      b.classList.toggle('spoken', t > e);
+    });
+  });
+  audio.addEventListener('ended', () => {
+    bubbles.forEach(b => { b.classList.remove('speaking'); b.classList.add('spoken'); });
+    if (autoPlaying) {
+      setTimeout(() => {
+        if (i < 3) {
+          showSlide(i + 1);
+          document.getElementById('audio' + (i + 1)).play();
+        } else {
+          showSlide(4);
+          autoPlaying = false;
+        }
+      }, 900);
+    }
+  });
+});
+
+function startAutoPlay() {
+  autoPlaying = true;
+  showSlide(0);
+  titleTimer = setTimeout(() => {
+    if (!autoPlaying) return;
+    showSlide(1);
+    document.getElementById('audio1').play();
+  }, 4500);
+}
+</script>
+</body>
+</html>

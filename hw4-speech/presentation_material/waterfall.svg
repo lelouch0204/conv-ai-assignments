@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380" style="background:#ffffff;font-family:Inter,Arial,sans-serif;">
+<defs>
+  <pattern id="hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" fill="#7F8C8D" fill-opacity="0.35"/>
+    <line x1="0" y1="0" x2="0" y2="8" stroke="#7F8C8D" stroke-width="2.5"/>
+  </pattern>
+</defs>
+<text x="24" y="28" font-size="17" font-weight="700" fill="#111827">Latency Waterfall — gpt-oss-20b (tool_calling)</text>
+<text x="24" y="49" font-size="12" fill="#4B5563">Turns counted: 40 of 40  |  p50 TTFA: 317.9 ms  |  p95 TTFA: 464.2 ms</text>
+<line x1="305.0" y1="68" x2="305.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="305.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">0</text>
+<line x1="428.8" y1="68" x2="428.8" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="428.8" y="344" text-anchor="middle" font-size="11" fill="#6B7280">100</text>
+<line x1="552.5" y1="68" x2="552.5" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="552.5" y="344" text-anchor="middle" font-size="11" fill="#6B7280">200</text>
+<line x1="676.2" y1="68" x2="676.2" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="676.2" y="344" text-anchor="middle" font-size="11" fill="#6B7280">300</text>
+<line x1="800.0" y1="68" x2="800.0" y2="328" stroke="#E5E7EB" stroke-width="1"/>
+<text x="800.0" y="344" text-anchor="middle" font-size="11" fill="#6B7280">400</text>
+<line x1="698.4" y1="68" x2="698.4" y2="324" stroke="#2C3E50" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="293" y="99.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">ASR (end_of_speech -&gt; asr_final)</text>
+<rect x="305.0" y="74" width="41.2" height="42" rx="4" fill="#0072B2"/>
+<text x="354.2" y="99.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">33.3 ms (10%)</text>
+<text x="293" y="151.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">LLM start (asr_final -&gt; llm_first_token)</text>
+<rect x="346.2" y="126" width="217.7" height="42" rx="4" fill="#E69F00"/>
+<text x="455.1" y="151.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">175.9 ms (55%)</text>
+<text x="293" y="203.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">Speech start (llm_first_token -&gt; tts_first_audio)</text>
+<rect x="563.9" y="178" width="142.7" height="42" rx="4" fill="#009E73"/>
+<text x="635.2" y="203.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">115.3 ms (36%)</text>
+<text x="293" y="255.0" text-anchor="end" font-size="12" font-weight="500" fill="#1F2937">LLM remaining (overlapped, off TTFA path)</text>
+<rect x="563.9" y="230" width="56.6" height="42" rx="4" fill="url(#hatch)" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="628.5" y="255.0" text-anchor="start" font-size="11.5" font-weight="600" fill="#1F2937">45.7 ms (off path)</text>
+<line x1="305" y1="277.0" x2="800" y2="277.0" stroke="#D1D5DB" stroke-width="1"/>
+<text x="293" y="307.0" text-anchor="end" font-size="12" font-weight="700" fill="#1F2937">TTFA (p50, end_of_speech -&gt; tts_first_audio)</text>
+<rect x="305.0" y="282" width="393.4" height="42" rx="4" fill="#2C3E50"/>
+<text x="501.7" y="307.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">317.9 ms</text>
+<line x1="305" y1="324" x2="800" y2="324" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="552.5" y="368" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Time from end_of_user_speech (ms)</text>
+</svg>

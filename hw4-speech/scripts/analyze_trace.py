@@ -141,8 +141,8 @@ def render_svg_waterfall(data: WaterfallData, output_path: Path, title: str | No
         f'    <line x1="0" y1="0" x2="0" y2="8" stroke="{COLOR_LLM_REMAINING}" stroke-width="2.5"/>',
         "  </pattern>",
         "</defs>",
-        f'<text x="{margin_left}" y="28" font-size="17" font-weight="700" fill="#111827">{html.escape(chart_title)}</text>',
-        f'<text x="{margin_left}" y="49" font-size="12" fill="#4B5563">{html.escape(subtitle)}</text>',
+        f'<text x="24" y="28" font-size="17" font-weight="700" fill="#111827">{html.escape(chart_title)}</text>',
+        f'<text x="24" y="49" font-size="12" fill="#4B5563">{html.escape(subtitle)}</text>',
     ]
 
     # Gridlines and x-axis ticks
@@ -269,7 +269,7 @@ def render_svg_comparison(runs: list[WaterfallData], output_path: Path, title: s
     lines: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" style="background:#ffffff;font-family:Inter,Arial,sans-serif;">',
-        f'<text x="{margin_left}" y="28" font-size="17" font-weight="700" fill="#111827">{html.escape(chart_title)}</text>',
+        f'<text x="24" y="28" font-size="17" font-weight="700" fill="#111827">{html.escape(chart_title)}</text>',
     ]
 
     # Legend
